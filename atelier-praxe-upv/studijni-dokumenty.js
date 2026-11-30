@@ -9,7 +9,7 @@ window.ATDOC = (() => {
   ];
   function fileCard(item) {
     const [title,desc,open,url]=item;
-    return '<article class="file-card"><small class="document-kind">Hodnocení pedagoga · 2026/2027</small><h3>'+title+'</h3><p>'+desc+'</p><div><a class="primary" href="'+url+'?v=sesity2" target="_blank" rel="noopener">'+open+' ↗</a><a class="text-btn" href="'+url+'?v=sesity2" download>Stáhnout HTML ↓</a></div></article>';
+    return '<article class="file-card"><small class="document-kind">Hodnocení pedagoga · 2026/2027</small><h3>'+title+'</h3><p>'+desc+'</p><div><a class="primary" href="'+url+'?v=protokol-identita1" target="_blank" rel="noopener">'+open+' ↗</a><a class="text-btn" href="'+url+'?v=protokol-identita1" download>Stáhnout HTML ↓</a></div></article>';
   }
   const expo=(kind,label)=>'<button type="button" class="secondary" data-exp-kind="'+kind+'">'+label+'</button>';
   function exportCards(role='student') {
