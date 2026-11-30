@@ -32,7 +32,7 @@ window.IVPREF = (() => {
   }
   const lastAction = (r,role) => role==='student'?r.updatedAt:history(r).at(-1)?.at;
   function sourceChoices(ctx,p,block) {
-    const user=ctx.db[p], records=phaseIds.includes(block)?(user.records||[]).filter(r=>r.moduleId===block):(user.tools?.[block]||[]);
+    const user=ctx.db[p], records=phaseIds.includes(block)?(ctx.practiceRecords?.(p)||user.records||[]).filter(r=>(r.practiceId||r.moduleId)===block):(user.tools?.[block]||[]);
     const options=[{value:'block',topic:blockName(block),sourceId:'',activityId:''}];
     (window.BLOCKS.get(block)?.activities||[]).forEach(a=>options.push({value:'a:'+a.id,topic:a.title,activityId:String(a.id),sourceId:''}));
     records.slice().reverse().forEach(r=>{
@@ -85,10 +85,13 @@ window.IVPREF = (() => {
   }
   function submittedSource(ctx,p,row) {
     if(ctx.role==='student'||!row.sourceId||!phaseIds.includes(row.blockId))return '';
-    const source=(ctx.db[p]?.records||[]).find(r=>r.id===row.sourceId&&r.moduleId===row.blockId);
-    const visible=window.PRACTICE?.readable(source,ctx.role);
+    const visible=(ctx.sharedPracticeRecords?.(p)||[]).find(r=>r.id===row.sourceId&&(r.practiceId||r.moduleId)===row.blockId);
     if(!visible)return '<p class="muted">Navazující záznam zatím není předaný k rozboru. Zde posuzujete předanou reflexi.</p>';
-    return '<details class="rf-linked-source"><summary>Podklad k této reflexi · '+esc(visible.title)+'</summary>'+PRACTICE.recordBody(visible)+'<button type="button" class="secondary" data-rf-open-record data-owner="'+esc(p)+'" data-module="'+esc(row.blockId)+'" data-record="'+esc(source.id)+'">Otevřít záznam a jeho rozbor →</button></details>';
+    return '<details class="rf-linked-source"><summary>Podklad k této reflexi · '+esc(visible.title)+'</summary>'+PRACTICE.recordBody(visible)+'<button type="button" class="secondary" data-rf-open-record data-owner="'+esc(p)+'" data-module="'+esc(row.blockId)+'" data-record="'+esc(visible.id)+'">Otevřít záznam a jeho rozbor →</button></details>';
+  }
+  function studentSource(ctx,p,row){
+    const source=(ctx.practiceRecords?.(p)||[]).find(r=>r.id===row.sourceId&&(r.practiceId||r.moduleId)===row.blockId);
+    return source?'<p><a class="secondary" href="#'+esc(ctx.recordRoute(source))+'">Otevřít původní doklad →</a></p>':'<p class="muted">Původní doklad již není dostupný.</p>';
   }
   function thread(ctx,p,row) {
     const answer=history(row).filter(e=>['returned','confirmed'].includes(e.type)).at(-1);
@@ -97,6 +100,7 @@ window.IVPREF = (() => {
     return '<div class="rf-thread" data-rf-row="'+esc(row.id)+'">'+submittedSource(ctx,p,row)+
       (answer?'<div class="rf-answer"><strong>'+esc(answer.type==='returned'?(row.status==='returned'?'Koordinátor IVP žádá o doplnění':'Poslední podnět koordinátora k doplnění'):'Zpětná vazba koordinátora IVP')+'</strong><p>'+esc(answer.message)+'</p></div>':'')+
       (editable?form(ctx,p,row.blockId,row):'<dl class="rf-body">'+bodyLines(row)+'</dl>')+
+      (ctx.role==='student'&&row.sourceId&&phaseIds.includes(row.blockId)?studentSource(ctx,p,row):'')+
       (ctx.role==='ivp'&&row.status==='submitted'?'<form class="fields rf-review" data-rf-review data-owner="'+esc(p)+'" data-id="'+esc(row.id)+'">'+Volba.field({label:'Moje odpověď studentovi',name:'message',items:Napovedy.feedback,required:true})+'<div class="actions"><button class="primary" value="confirmed">Uzavřít se zpětnou vazbou</button><button class="secondary" value="returned">Vrátit k doplnění</button></div><p class="notice" data-rf-error role="alert" hidden></p></form>':'')+
       historyView(row)+exchange+'</div>';
   }
