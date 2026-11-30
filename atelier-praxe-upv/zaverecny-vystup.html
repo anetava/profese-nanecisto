@@ -33,6 +33,7 @@ header .doc-type{color:#344f48}</style><div class="ivp-watermark" aria-hidden="t
 'use strict';
 const form=document.querySelector('form'),legacyKey='atelier-final-student-2627';
 const params=new URLSearchParams(location.search),token=params.get('context');
+ if(params.get('demo')==='1')document.querySelector('a[href="index.html#materialy"]').href='index.html?demo=1#materialy';
 let key=legacyKey,profile=null,mode='standalone',data={};
 if(params.get('template')==='1'){
   mode='template';key=null;

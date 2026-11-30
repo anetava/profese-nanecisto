@@ -1,0 +1,21 @@
+'use strict';
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const src=fs.readFileSync('atelier-praxe-upv/presentation.js','utf8');
+function boot(href){const window={},calls=[];vm.runInNewContext(src,{window,URL,location:{href},history:{state:{keep:true},replaceState:(...a)=>calls.push(a)}});return {window,calls};}
+const d=boot('https://example.test/atelier/?demo=1&utm_source=chatgpt.com&v=1#studium');
+assert.equal(d.window.IVP_PRESENTATION,true);
+assert.equal(d.calls[0][2],'/atelier/?demo=1&v=1#studium');
+const t=d.window.IVP_PRESENTATION_TOOLS;
+assert.equal(t.page('umisteni','student'),'ivp');
+assert.equal(t.page('reflexe/nova/group','ivp'),'podklady');
+assert.equal(t.page('praxe/group','student'),'praxe/group');
+assert.equal(t.records([{status:'draft'},{status:'submitted'},{status:'confirmed',tool:'adaptio'},{status:'confirmed',isRetry:true},{status:'confirmed'}]).length,2);
+assert.notEqual(t.key,'atelier-praxe-upv.live.v1');
+const n=boot('https://example.test/atelier/?v=1#praxe/group');
+assert.equal(n.window.IVP_PRESENTATION,false);
+assert.equal(n.window.IVP_PRESENTATION_TOOLS.page('umisteni','student'),'umisteni');
+assert.equal(n.calls.length,0);
+const w={IVP_PRESENTATION:true};let reads=0;
+vm.runInNewContext(fs.readFileSync('atelier-praxe-upv/roster-import.js','utf8'),{window:w,localStorage:{getItem(){reads++;return '{"people":[{"id":"private"}],"placements":[]}'}}});
+assert.equal(w.IVP_ROSTER,null);assert.equal(reads,0);
+console.log('Presentation: URL, routing, read-only record filter, storage namespace and roster bypass passed.');

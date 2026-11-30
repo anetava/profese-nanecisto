@@ -1,6 +1,6 @@
 'use strict';
 window.IVP_ROSTER=null;
-try { const data=JSON.parse(localStorage.getItem('ivp.roster.2026-2027')); if(data?.people?.length&&Array.isArray(data.placements))window.IVP_ROSTER=data; } catch {}
+try { const data=window.IVP_PRESENTATION ? null : JSON.parse(localStorage.getItem('ivp.roster.2026-2027')); if(data?.people?.length&&Array.isArray(data.placements))window.IVP_ROSTER=data; } catch {}
 window.IVP_IMPORT=(()=>{
 const key='ivp.roster.2026-2027';
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));

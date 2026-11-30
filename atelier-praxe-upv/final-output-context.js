@@ -48,14 +48,14 @@ window.FINAL_OUTPUT_CONTEXT = (() => {
     }
   }
   function link(person) {
-    if (!person) return 'zaverecny-vystup.html?template=1';
+    if (!person) return 'zaverecny-vystup.html?template=1'+(window.IVP_PRESENTATION?'&demo=1':'');
     if (typeof person.id !== 'string' || !person.id || typeof person.name !== 'string') {
       throw new Error('Nejprve vyberte pracovní náhled studenta.');
     }
     try {
       const token = crypto.randomUUID();
-      sessionStorage.setItem(prefix + token, JSON.stringify({id:person.id, name:person.name}));
-      return 'zaverecny-vystup.html?context=' + token;
+      sessionStorage.setItem(prefix + token, JSON.stringify({id:window.IVP_PRESENTATION?'presentation-'+person.id:person.id, name:person.name}));
+      return 'zaverecny-vystup.html?context=' + token + (window.IVP_PRESENTATION?'&demo=1':'');
     } catch {
       throw new Error('Profil se nepodařilo předat dokumentu. Povolte úložiště této karty a zkuste to znovu.');
     }
