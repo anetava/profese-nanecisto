@@ -30,3 +30,10 @@ KRAAU: viditelná mapa; automatické vazby na relevantní doklady, bez automatic
 - Riziko prezentace: běžný vstup může automaticky načíst dříve importovaný skutečný seznam z lokálního úložiště. Demo vyžaduje samostatný klíč, přeskočení importu a náhled akademika bez mutací.
 - Kontroly: syntaktická kontrola změněných skriptů, test URL/izolace režimu/filtru předaných výstupů, kontrola integračních vazeb. Prohlížečové testy, publikace GitHub Pages a audit originálních metodik ještě vyžadují nezávislé ověření.
 - Další konkrétní krok: ověřit sdílený náslechový arch pro skupinový a řízený náslech, zachování kontextu praxe při otevření a exportu; poté zbývající archy a KRAAU. Evidovat skutečný výsledek, ne pouze plán.
+
+## 30. 11. 2026 — kontext archů a tisk
+- Společný náslechový arch má samostatné skupiny záznamů pro VVV174Z a VVV175Z; starší nezařazené záznamy zůstávají zachované, bez automatického přeřazení. Odkazy z portfolia a metodiky přenášejí kontext praxe.
+- Prázdný i vyplněný tisk/PDF se generuje ze stejného elektronického formuláře; aktuální vyplněné hodnoty se předávají do tiskového okna; bez odeslání na server. Statické metodické přílohy zůstávají jako samostatné podklady.
+- Akademický demonstrační náhled filtruje předané záznamy pouze na šest povinných bloků, ne na dobrovolné nástroje nebo nezařazené archy.
+- Testy v JS: syntaktická kontrola 4 skriptů, směrování a izolace obou náslechů i nezařazených archů, shoda názvů polí 5 typů archů se stubem kompetenčních doplňků, prázdné datum, escapování vyplněného textu a filtr akademického náhledu. Skutečný tisk v prohlížeči a úplná uživatelská cesta zatím neověřeny. Metodický nesoulad 03 zůstává otevřený.
+- Další krok: prohlížečové ověření zápisu/obnovy, PDF, reflexí a kompetenční mapy, poté doplnit chybějící vlastní sebehodnocení a doklady.

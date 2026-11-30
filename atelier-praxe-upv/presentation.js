@@ -9,7 +9,8 @@
   const url = cleanURL(location.href);
   const active = url.searchParams.get('demo') === '1';
   const page = (raw, role) => active && role === 'ivp' ? 'podklady' : active && raw === 'umisteni' ? 'ivp' : raw;
-  const records = rows => rows.filter(r => ['submitted','confirmed'].includes(r.status) && !r.tool && !r.isRetry);
+  const required = new Set(['ivp','group','guided','micro','continuous','reflection']);
+  const records = rows => rows.filter(r => ['submitted','confirmed'].includes(r.status) && required.has(r.moduleId) && !r.tool && !r.isRetry);
   window.IVP_PRESENTATION = active;
   window.IVP_PRESENTATION_TOOLS = Object.freeze({cleanURL, page, records, key:'atelier-praxe-upv.presentation.v1'});
   if (url.href !== location.href) {

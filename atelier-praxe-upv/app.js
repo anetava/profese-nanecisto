@@ -65,7 +65,7 @@
   }
   const person=()=>people.find(p=>p.id===who);
   const current=()=>db[who];
-  const recordRoute=r=>r.isSheet?'arch/'+r.sheet+'/'+encodeURIComponent(r.id):r.isRetry?'druhy-pokus/'+encodeURIComponent(r.id):r.isBlockReflection?IVPREF.route(r.blockId,r.id):r.tool?r.tool:'praxe/'+r.moduleId+'/zaznam/'+encodeURIComponent(r.id);
+  const recordRoute=r=>r.isSheet?(r.sheet==='arch-naslechu'&&['group','guided'].includes(r.practiceId)?'praxe/'+r.practiceId+'/arch/'+encodeURIComponent(r.id):'arch/'+r.sheet+'/'+encodeURIComponent(r.id)):r.isRetry?'druhy-pokus/'+encodeURIComponent(r.id):r.isBlockReflection?IVPREF.route(r.blockId,r.id):r.tool?r.tool:'praxe/'+r.moduleId+'/zaznam/'+encodeURIComponent(r.id);
   const navItems=[['umisteni','Studenti a praxe'],['start','Všechny moduly'],['ivp','Praxe IVP'],['nacvik','Praxe nanečisto'],['adaptio','Adaptio'],['ss','Praxe SŠ'],['kurzy','Kurzy ČZU']];
   const names={student:'Student',mentor:'Cvičný učitel',ivp:'Přehled IVP'};
   const section=(ey,title,desc='')=>'<header class="subhead"><small class="eyebrow">'+e(ey)+'</small><h1>'+e(title)+'</h1>'+(desc?'<p>'+e(desc)+'</p>':'')+'</header>';
@@ -217,8 +217,9 @@
     const routedPage=special&&!['start','sources','materialy','adaptio'].includes(rawPage)?'ivp':scenarioMatch?scenarioMatch[1]:rawPage;
     const page=window.IVP_ROSTER && routedPage==='ivp'?'studium':routedPage;
     const parts=page.split('/').map(part=>{try{return decodeURIComponent(part)}catch{return part}});
-    const sheetPractice=role==='student'&&parts.length===2&&['praxe','zadani'].includes(parts[0])&&STUDY_GUIDE.get(parts[1])?parts[1]:null;
-    if(sheetPractice){parts[0]='arch';parts[1]=['group','guided'].includes(sheetPractice)?'arch-naslechu':sheetPractice;}
+    const sheetContext=SHEETS.resolveRoute(parts,current(),role);
+    const sheetPractice=sheetContext.practice;
+    parts.splice(0,parts.length,...sheetContext.parts);
     let recordUnavailable=false;
     if(parts[0]==='praxe'&&parts[2]==='zaznam'&&role!=='student'){
       const owners=allowedPeople().filter(p=>db[p.id].records.some(r=>r.id===parts[3]&&r.moduleId===parts[1]&&PRACTICE.readable(r,role)));
