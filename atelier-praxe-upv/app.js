@@ -163,8 +163,49 @@
     return (!overview&&role==='ivp'?'<nav class="record-owner"><a href="#podklady">← Podklady k rozboru</a><strong>'+e(person().name)+'</strong><a href="#portfolio">Portfolio studenta →</a></nav>':'')+section('Praxe '+String(modules.findIndex(item=>item.id===m.id)+1).padStart(2,'0')+' · '+(overview?'Zadání a podklady':person().name),m.title,m.goal)+
     '<details class="area-box"><summary>Podrobné požadavky a podmínky splnění</summary>'+'<p>'+e(m.place)+'</p><ol class="steps">'+m.steps.map(x=>'<li>'+e(x)+'</li>').join('')+'</ol><h3>Co předložit</h3><ul>'+m.evidence.map(x=>'<li>'+e(x)+'</li>').join('')+'</ul><p>'+e(m.credit)+'</p><small>'+e((m.source||[]).join(' · '))+'</small></details>'+(overview?BLOCKS.docs(m.id,role):'<details class="legacy-records"'+(/\/(novy|upravit)\//.test(location.hash)||location.hash.endsWith('/novy')?' open':'')+'><summary>Dřívější krátké záznamy a jejich rozbory</summary><div id="record-space">'+PRACTICE.render({...m,observationTargets:targets},records,role,{reflections:current().reflections})+'</div></details>'+blockExtras(m.id));
   }
+
+  // Private, evidence-linked student self-assessment. Not an official MŠMT level or a staff assessment.
+  const assessmentLevels=['Seznamuji se','Rozpoznávám a vysvětluji','Zkouším s podporou','Uplatňuji samostatně','Reflektuji a dále rozvíjím'];
+  function assessmentOptions(records){
+    return records.flatMap(r=>{
+      const practice=r.practiceId||r.moduleId||r.blockId;
+      if(!['ivp','group','guided','micro','continuous','reflection'].includes(practice)||!r.id||r.tool||r.isRetry||r.kind==='practice-tool')return [];
+      return COMPETENCY.links(r).filter(l=>l.kind!=='manual'&&l.excerpt).map(l=>({record:r,practice,link:l,signature:COMPETENCY.signature(r,l)}));
+    });
+  }
+  function makeAssessment(options,selection,level,reason,now=new Date()){
+    const choice=/^\d+$/.test(String(selection??''))?options[Number(selection)]:null;
+    const why=String(reason??'').trim();
+    if(!choice||!assessmentLevels.includes(level)||!why||why.length>2000||!choice.signature)return null;
+    return {recordId:choice.record.id,practice:choice.practice,code:choice.link.code,recordTitle:choice.record.title||'Záznam',recordDate:choice.record.date||'',signature:choice.signature,level,reason:why,createdAt:now.toISOString()};
+  }
+  const assessmentHistory=()=>Array.isArray(current().selfAssessments)?current().selfAssessments:[];
+  function assessmentPanel(records){
+    if(role!=='student')return '';
+    const options=assessmentOptions(records),history=assessmentHistory();
+    const name=code=>KRAAU.skills.find(s=>s.code===code)?.name||code;
+    const practiceName=id=>mod(id)?.title||id;
+    const form=options.length?'<form data-self-assessment><label>Kompetence a konkrétní doklad<select name="evidence" required><option value="">Vyberte doklad a kompetenci</option>'+options.map((o,i)=>'<option value="'+i+'">'+e(o.link.code+' · '+name(o.link.code)+' — '+practiceName(o.practice)+' / '+(o.record.title||'Záznam')+' / '+(o.record.date||'bez data'))+'</option>').join('')+'</select></label><p data-self-excerpt aria-live="polite"></p><label>Jak se v této kompetenci nyní vnímáte?<select name="level" required><option value="">Vyberte úroveň</option>'+assessmentLevels.map(s=>'<option>'+e(s)+'</option>').join('')+'</select></label><label>Vlastní zdůvodnění<textarea name="reason" required maxlength="2000" rows="4" placeholder="Co konkrétně doklad ukazuje? Co zvládáte a co potřebujete ještě rozvíjet?"></textarea></label><button class="primary" type="submit">Uložit vlastní sebehodnocení</button></form>':'<p>Nejprve uložte konkrétní pracovní list, záznam nebo reflexi z pedagogické praxe s vazbou na kompetenci. Poté se zde objeví doklady k výběru.</p><a href="#studium">Otevřít studijní cestu →</a>';
+    return '<section class="panel" id="sebehodnoceni"><small class="eyebrow">KRAAU · vlastní reflexe</small><h2>Moje sebehodnocení</h2><p>Vlastní pětistupňová škála Ateliéru. Nejde o oficiální úrovně MŠMT, známku ani potvrzení kompetence. Záznamy jsou soukromé v rámci studentského profilu a uložené v tomto prohlížeči; ukázka není zabezpečeným přihlášením.</p>'+form+'<h3>Historie sebehodnocení · '+history.length+'</h3>'+(history.length?history.slice().reverse().map(h=>{const match=options.find(o=>o.record.id===h.recordId&&o.practice===h.practice&&o.link.code===h.code&&o.signature===h.signature);return '<article class="evidence-item"><strong>'+e(h.code+' · '+name(h.code))+'</strong><p>'+e(h.level)+' · '+e(new Date(h.createdAt).toLocaleDateString('cs-CZ'))+'</p><p>'+e(practiceName(h.practice))+' · '+e(h.recordTitle)+' · '+e(h.recordDate||'bez data')+'</p><p>'+e(h.reason)+'</p>'+(match?'<a href="#'+e(recordRoute(match.record))+'">Otevřít doklad</a>':'<p class="muted">Původní doklad byl změněn nebo již není dostupný. Toto je historické sebehodnocení.</p>')+'</article>'}).join(''):'<p>Zatím nemáte uložené vlastní sebehodnocení.</p>')+'</section>';
+  }
+  function bindAssessment(root){
+    if(role!=='student')return;
+    const form=root.querySelector('[data-self-assessment]');if(!form)return;
+    const options=assessmentOptions(visibleRecords());
+    const select=form.querySelector('[name="evidence"]'),preview=form.querySelector('[data-self-excerpt]');
+    select.onchange=()=>{const o=select.value===''?null:options[Number(select.value)];preview.textContent=o?o.link.reason+' Doklad: '+o.link.excerpt:'';};
+    form.onsubmit=event=>{
+      event.preventDefault();
+      const data=new FormData(form),row=makeAssessment(options,data.get('evidence'),data.get('level'),data.get('reason'));
+      if(!row){toast('Vyberte doklad, úroveň a doplňte vlastní zdůvodnění.');return;}
+      if(!assessmentOptions(visibleRecords()).some(o=>o.record.id===row.recordId&&o.practice===row.practice&&o.link.code===row.code&&o.signature===row.signature)){toast('Doklad se změnil. Otevřete kompetenční mapu znovu.');return;}
+      const before=current().selfAssessments;current().selfAssessments=[...assessmentHistory(),row];
+      if(!persist()){current().selfAssessments=before;return;}
+      render();toast('Vlastní sebehodnocení je uložené.');
+    };
+  }
   function skills(){
-    return section(person().name+' · Rámec MŠMT','Co už dokládá moje praxe?','Mapa se průběžně doplňuje z vašich záznamů, reflexí a posouzení pedagoga.')+COMPUI.map(visibleRecords(),recordRoute);
+    return section(person().name+' · Rámec MŠMT','Co už dokládá moje praxe?','Mapa se průběžně doplňuje z vašich záznamů, reflexí a posouzení pedagoga.')+assessmentPanel(visibleRecords())+COMPUI.map(visibleRecords(),recordRoute);
   }
   function exportBody(r){
     return '<article class="record-export"><h3>'+e(r.title||'Rozepsaný záznam')+'</h3><p>'+e(r.isBlockReflection?BLOCKS.get(r.blockId)?.title:r.tool?toolLabel(r.tool):mod(r.moduleId)?.title)+' · '+e(r.isRetry?'Osobní druhý pokus':r.isBlockReflection?'Reflexe pro IVP':r.tool?'Vlastní poznámka':statusName(r.status))+'</p>'+PRACTICE.recordBody(r)+'</article>';
@@ -179,7 +220,7 @@
     if(role==='student')try{finalDraft=FINAL_OUTPUT_CONTEXT.read(window.IVP_PRESENTATION?'presentation-'+person().id:person().id)}catch{finalUnreadable=true}
     const finalCard=role==='student'?'<aside class="portfolio-final"><div><h2>Moje závěrečné sebehodnocení</h2><p>'+(finalUnreadable?'Uložený souhrn teď nelze načíst. Otevřete jej a zkontrolujte uložené údaje.':finalDraft?'Máte uložený koncept souhrnu. Můžete se vrátit k volbám, doplnit ho a stáhnout pro závěrečný rozbor.':'Až budete uzavírat praxi, vyberete zde své doklady a shrnete, v čem jste se posunuli.')+' Jde o samostatný dokument k portfoliu.</p></div><a class="primary" href="zaverecny-vystup.html">'+(finalDraft?'Pokračovat v souhrnu':'Vyplnit závěrečné sebehodnocení')+' →</a></aside>':'';
     return section(person().name,role==='student'?'Moje portfolio':'Portfolio studujícího','Na jednom místě najdete záznamy, vlastní reflexe a zpětnou vazbu z praxí.')+
-    (role==='student'?'<div class="export-actions"><button class="secondary" data-exp-kind="full">Stáhnout celé portfolio</button><button class="secondary" data-exp-kind="brief">Stáhnout stručné portfolio</button></div>':'')+COMPUI.summary(visibleRecords())+finalCard+'<div class="panel portfolio-toolbar"><label>Hledat v portfoliu<input type="search" id="filter-q" placeholder="Téma, datum, kompetence…" value="'+e(search)+'"></label><label>Stav<select id="filter-st">'+[['all','Všechny záznamy'],...['draft','submitted','returned','confirmed'].map(s=>[s,statusName(s)])].map(([v,l])=>'<option value="'+v+'"'+(v===statusFilter?' selected':'')+'>'+e(l)+'</option>').join('')+'</select></label><button class="primary" data-print>Vytisknout celé portfolio / PDF</button></div><div class="records-list" id="results">'+listRecords()+'</div>';
+    (role==='student'?'<div class="export-actions"><button class="secondary" data-exp-kind="full">Stáhnout celé portfolio</button><button class="secondary" data-exp-kind="brief">Stáhnout stručné portfolio</button></div>':'')+COMPUI.summary(visibleRecords())+(role==='student'?'<p><a href="#skills">Moje sebehodnocení KRAAU · '+assessmentHistory().length+' záznamů →</a></p>':'')+finalCard+'<div class="panel portfolio-toolbar"><label>Hledat v portfoliu<input type="search" id="filter-q" placeholder="Téma, datum, kompetence…" value="'+e(search)+'"></label><label>Stav<select id="filter-st">'+[['all','Všechny záznamy'],...['draft','submitted','returned','confirmed'].map(s=>[s,statusName(s)])].map(([v,l])=>'<option value="'+v+'"'+(v===statusFilter?' selected':'')+'>'+e(l)+'</option>').join('')+'</select></label><button class="primary" data-print>Vytisknout celé portfolio / PDF</button></div><div class="records-list" id="results">'+listRecords()+'</div>';
   }
   function staff(){
     if(role==='mentor'&&!allowedPeople().length)return section('Ukázková role · '+PREP.mentorName(mentorSchool),'Zatím nemáte přiděleného studenta','Student se zde objeví po potvrzení přijetí na vaše modelové pracoviště.')+link('materialy','Dokumenty ke stažení');
@@ -275,6 +316,7 @@
     });
     root.querySelector('[data-worksheets]')?.addEventListener('click',ev=>{ev.preventDefault();const h=root.querySelector('#pracovni-listy');h?.focus({preventScroll:true});h?.scrollIntoView({block:'start'});});
     if(role==='student'){
+      if(page==='skills')bindAssessment(root);
       const preview=root.querySelector('#export-preview');
       if(preview){preview.srcdoc=ATDOC.exportHtml(parts[1],person(),visibleRecords());root.querySelector('[data-preview-print]').onclick=()=>preview.contentWindow.print();}
       root.querySelectorAll('[data-exp-kind]').forEach(btn=>btn.onclick=()=>{ATDOC.download(btn.dataset.expKind,person(),visibleRecords());toast('Portfolio je připravené ke stažení.');});
