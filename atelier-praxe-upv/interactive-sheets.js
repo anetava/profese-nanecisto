@@ -8,7 +8,7 @@ window.SHEETS=(()=>{
  const shared='arch-naslechu', observations=['group','guided'];
  const isPractice=id=>observations.includes(id);
  const practiceSheets=['ivp','group','guided','micro','continuous','reflection',shared];
- const canReadSheet=(id,role)=>role==='student'?id!=='rozbor-cvicny-ucitel':['ivp','mentor'].includes(role)&&(practiceSheets.includes(id)||id==='rozbor-cvicny-ucitel');
+ const canReadSheet=(id,role)=>role==='student'?true:['ivp','mentor'].includes(role)&&(practiceSheets.includes(id)||id==='rozbor-cvicny-ucitel');
  // Core open answers are required only when preparing a record for review, never for draft saves.
  const reviewRequirements={ivp:[11,14,18,21],group:[11,19,20,22,25],guided:[11,19,20,22,25],micro:[9,11,12,16,19,24,28],continuous:[10,13,14,18,19,23],reflection:[12,13,16,18,21],'arch-naslechu':[13,24,27,29,31,32]};
  const reviewMissing=(id,values={})=>(reviewRequirements[id]||[]).filter(i=>typeof values['f'+i]!=='string'||!values['f'+i].trim());
