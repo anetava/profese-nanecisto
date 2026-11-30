@@ -48,8 +48,14 @@
   }
   const entryProfile=new URLSearchParams(location.search).get('profil');
   try {useProfile(entryProfile||sessionStorage.getItem(KEY+'.view')||(window.IVP_ROSTER?'ivp':'student/alex'));} catch {if(entryProfile)useProfile(entryProfile);}
+  const practiceEvidence=(id,shared=false)=>{
+    if(!allowedPeople().some(p=>p.id===id)||(!shared&&role!=='student'))return [];
+    const entry=db[id], legacy=entry.records.map(r=>PRACTICE.readable(r,role)).filter(Boolean);
+    const sheets=SHEETS.portfolio(entry).filter(r=>['ivp','group','guided','micro','continuous','reflection'].includes(r.practiceId||r.moduleId)&&SHEETS.canReadSheet(r.sheet,role));
+    return [...legacy,...sheets].filter(r=>!shared||['submitted','confirmed'].includes(r.status));
+  };
   const refContext=()=>({
-    db,who,role,people:allowedPeople(),toast,openRecord,practiceRecords:()=>[...current().records,...SHEETS.portfolio(current())],recordRoute,canSee:id=>allowedPeople().some(p=>p.id===id),
+    db,who,role,people:allowedPeople(),toast,openRecord,practiceRecords:(id=who)=>practiceEvidence(id),sharedPracticeRecords:id=>practiceEvidence(id,true),recordRoute,canSee:id=>allowedPeople().some(p=>p.id===id),
     save:(id,rows)=>{
       if(!allowedPeople().some(p=>p.id===id)||!['ivp','student'].includes(role))return false;
       const before=db[id].reflections;db[id].reflections=rows;
@@ -61,9 +67,9 @@
   function rememberStudent(id){who=id;try{sessionStorage.setItem(KEY+'.selected',id)}catch{}}
   function openRecord(id,moduleId,recordId){
     if(!allowedPeople().some(p=>p.id===id))return;
-    const record=db[id]?.records.find(r=>r.id===recordId&&r.moduleId===moduleId);
-    if(!PRACTICE.readable(record,role))return;
-    rememberStudent(id);search='';statusFilter='all';navigate('praxe/'+moduleId+'/zaznam/'+encodeURIComponent(recordId));
+    const record=practiceEvidence(id,role!=='student').find(r=>r.id===recordId&&(r.practiceId||r.moduleId)===moduleId);
+    if(!record)return;
+    rememberStudent(id);search='';statusFilter='all';navigate(recordRoute(record));
   }
   const person=()=>people.find(p=>p.id===who);
   const current=()=>db[who];
@@ -213,7 +219,7 @@
   function listRecords(){
     const normalize=s=>String(s).toLocaleLowerCase('cs').normalize('NFD').replace(/[\u0300-\u036f]/g,'');
     const out=visibleRecords().filter(r=>(statusFilter==='all'||statusFilter===r.status)&&normalize([r.title,r.date,fmt(r.date),mod(r.moduleId)?.title,r.isBlockReflection?BLOCKS.get(r.blockId)?.title:'',COMPETENCY.links(r).map(l=>l.code).join(' '),r.competency,r.reflection,r.feedback,r.nextStep,...Object.values(r.fields||{}),...Object.values(r.review||{}),...(r.timeline||[]).flatMap(Object.values)].join(' ')).includes(normalize(search))).sort((a,b)=>b.date.localeCompare(a.date));
-    return out.length?out.map(r=>'<details class="area-box entry"><summary>'+e(r.title||'Rozepsaný záznam')+' · '+e(fmt(r.date))+'</summary>'+exportBody(r)+link(recordRoute(r),r.isRetry?'Otevřít srovnání':r.isBlockReflection?'Otevřít reflexi a odpověď':r.tool?'Otevřít modul':'Otevřít v praxi')+(role==='student'&&!r.isSheet&&!r.isBlockReflection&&!r.isRetry?' '+link(sourceRef(r.tool||r.moduleId,r.id),'Navázat reflexí pro IVP','text-btn'):'')+(role==='student'&&!r.isSheet&&r.nextStep&&!r.isRetry?' '+link('druhy-pokus/'+encodeURIComponent(r.id),'Porovnat s druhým pokusem','text-btn'):'')+'</details>').join(''):'<p class="empty">Žádný odpovídající záznam.</p>';
+    return out.length?out.map(r=>'<details class="area-box entry"><summary>'+e(r.title||'Rozepsaný záznam')+' · '+e(fmt(r.date))+'</summary>'+exportBody(r)+link(recordRoute(r),r.isRetry?'Otevřít srovnání':r.isBlockReflection?'Otevřít reflexi a odpověď':r.tool?'Otevřít modul':'Otevřít v praxi')+(role==='student'&&!r.isBlockReflection&&!r.isRetry&&['ivp','group','guided','micro','continuous','reflection'].includes(r.practiceId||r.moduleId)&&!r.tool?' '+link(sourceRef(r.practiceId||r.moduleId,r.id),'Navázat reflexí pro IVP','text-btn'):'')+(role==='student'&&!r.isSheet&&r.nextStep&&!r.isRetry?' '+link('druhy-pokus/'+encodeURIComponent(r.id),'Porovnat s druhým pokusem','text-btn'):'')+'</details>').join(''):'<p class="empty">Žádný odpovídající záznam.</p>';
   }
   function portfolio(){
     let finalDraft=null,finalUnreadable=false;
