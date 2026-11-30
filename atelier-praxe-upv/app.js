@@ -230,10 +230,10 @@
   }
   function staff(){
     if(role==='mentor'&&!allowedPeople().length)return section('Ukázková role · '+PREP.mentorName(mentorSchool),'Zatím nemáte přiděleného studenta','Student se zde objeví po potvrzení přijetí na vaše modelové pracoviště.')+link('materialy','Dokumenty ke stažení');
-    const pending=allowedPeople().flatMap(p=>db[p.id].records.filter(r=>r.status==='submitted').map(r=>({p,r})));
+    const pending=allowedPeople().flatMap(p=>practiceEvidence(p.id,true).filter(r=>r.status==='submitted'&&mod(r.practiceId||r.moduleId)).map(r=>({p,r})));
     return section('Ukázková role · '+names[role],role==='mentor'?'Co čeká na rozbor?':'Přehled pedagogických praxí',role==='mentor'?'Otevřete práci studenta, přečtěte si reflexi a doplňte zpětnou vazbu.':'Odpovězte na reflexi, rozhodněte o žádosti o cvičnou školu nebo otevřete portfolio studujícího.')+
     shortcuts()+(role==='ivp'?RoleDesk.coordination(db,people):'')+
-    (role==='mentor'?'<section class="panel"><h2>K rozboru · '+pending.length+'</h2>'+pending.map(({p,r})=>'<div class="overview-row"><div><strong>'+e(r.title)+'</strong><small>'+e(p.name)+' · '+e(mod(r.moduleId).title)+'</small></div><button class="secondary" data-person="'+p.id+'" data-stage="'+r.moduleId+'" data-entry="'+e(r.id)+'">Otevřít</button></div>').join('')+(pending.length?'':'<p>V tuto chvíli nikdo nečeká na zpětnou vazbu.</p>')+'</section>':'')+
+    (role==='mentor'?'<section class="panel"><h2>K rozboru · '+pending.length+'</h2>'+pending.map(({p,r})=>'<div class="overview-row"><div><strong>'+e(r.title)+'</strong><small>'+e(p.name)+' · '+e(mod(r.practiceId||r.moduleId).title)+'</small></div><button class="secondary" data-person="'+p.id+'" data-stage="'+e(r.practiceId||r.moduleId)+'" data-entry="'+e(r.id)+'">Otevřít</button></div>').join('')+(pending.length?'':'<p>V tuto chvíli nikdo nečeká na zpětnou vazbu.</p>')+'</section>':'')+
     '<div class="section-head"><h2>Studijní skupina</h2></div><div class="grid">'+allowedPeople().map(p=>{const rs=db[p.id].records.filter(r=>r.status!=='draft');return '<article class="tile"><span class="tag">'+e(mod(p.stage).title)+'</span><h3>'+e(p.name)+'</h3><p>Záznamy celkem · '+rs.length+'<br>Po rozboru · '+rs.filter(r=>r.status==='confirmed').length+'</p><button class="secondary" data-person="'+p.id+'">Otevřít portfolio</button></article>'}).join('')+'</div>';
   }
   function foreignPractice(){
@@ -283,7 +283,7 @@
     let content;
     if(window.IVP_PRESENTATION&&role==='student'&&page==='podpora')content=presentationSupport();
     else if(page==='umisteni'||(page==='skola'&&window.IVP_ROSTER)) content=window.IVP_ROSTER?IVP_LOCAL.render(allowedPeople(),db,role):IVP_IMPORT.render();
-    else if(page==='podklady'&&role==='ivp')content=REVIEW.render({people:allowedPeople(),db});
+    else if(page==='podklady'&&role==='ivp')content=REVIEW.render({people:allowedPeople(),db,evidence:id=>practiceEvidence(id,true)});
     else if(parts[0]==='arch'&&!special)content=SHEETS.render(parts[1],current(),role,sheetPractice);
     else if(parts[0]==='materialy') content=BLOCKS.catalog(role);
     else if(page==='studium'&&role==='student'&&!window.IVP_ROSTER)content=studentHome();

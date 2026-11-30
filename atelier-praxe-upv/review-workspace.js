@@ -19,7 +19,7 @@ window.REVIEW = (() => {
     const date = new Date(String(value).length === 10 ? value + 'T12:00:00' : value);
     return Number.isNaN(date.getTime()) ? '' : date.toLocaleDateString('cs-CZ', {day:'numeric', month:'long', year:'numeric'});
   }
-  function collect(people, db) {
+  function collect(people, db, evidence = () => []) {
     const result = [];
     for (const person of array(people)) {
       const entry = db?.[person.id];
@@ -35,6 +35,18 @@ window.REVIEW = (() => {
           situation:record.reflection || Object.values(record.fields || {}).find(Boolean) || '',
           meaning:'', next:record.nextStep || '', feedback:raw.feedback || '',
           competency:record.competency || ''
+        });
+      }
+      for (const record of array(evidence(person.id))) {
+        if ((!record?.isSheet && !record?.isPaper) || !['submitted','confirmed'].includes(record.status)) continue;
+        const block = record.practiceId || record.moduleId;
+        if (!['ivp','group','guided','micro','continuous','reflection'].includes(block)) continue;
+        result.push({
+          type:'record', readOnly:true, owner:person.id, person:person.name, id:record.id, block,
+          title:record.title || 'Doklad z praxe', status:record.status, date:record.date || '',
+          situation:record.reflection || record.competencyEvidence?.text || Object.values(record.fields || {}).find(Boolean) || '',
+          meaning:'', next:'', feedback:'', competency:record.competencyEvidence?.code || '',
+          kindLabel:record.isPaper?'Papírový doklad':'Pracovní arch'
         });
       }
       for (const raw of array(entry.reflections)) {
@@ -71,8 +83,8 @@ window.REVIEW = (() => {
     return '<details class="rv-preview"><summary>Nahlédnout do předané verze</summary><dl>' + fields.filter(([,text]) => text).map(([label,text]) => '<div><dt>' + escape(label) + '</dt><dd>' + escape(text) + '</dd></div>').join('') + '</dl></details>';
   }
   function card(item) {
-    const button = item.status === 'submitted' ? 'Otevřít a dát zpětnou vazbu' : item.status === 'returned' ? 'Zobrazit vrácenou práci' : 'Prohlédnout uzavřený rozbor';
-    return '<article class="rv-card" data-status="' + item.status + '" data-kind="' + item.type + '"><div class="rv-card-top"><span class="rv-kind">' + icon(item.type) + (item.type === 'record' ? 'Záznam z praxe' : 'Reflexe bloku') + '</span><span class="rv-state">' + labels[item.status] + '</span></div>' +
+    const button = item.readOnly ? 'Otevřít předaný doklad' : item.status === 'submitted' ? 'Otevřít a dát zpětnou vazbu' : item.status === 'returned' ? 'Zobrazit vrácenou práci' : 'Prohlédnout uzavřený rozbor';
+    return '<article class="rv-card" data-status="' + item.status + '" data-kind="' + item.type + '"><div class="rv-card-top"><span class="rv-kind">' + icon(item.type) + (item.kindLabel || (item.type === 'record' ? 'Záznam z praxe' : 'Reflexe bloku')) + '</span><span class="rv-state">' + labels[item.status] + '</span></div>' +
       '<div class="rv-person">' + escape(item.person) + '</div><h2>' + escape(item.title) + '</h2><p class="rv-block">' + escape(blockName(item.block)) + '</p>' +
       '<p class="rv-excerpt">' + escape(shorten(item.situation) || 'Předaný podklad je připravený k otevření.') + '</p>' +
       (item.feedback ? '<div class="rv-feedback"><strong>Poslední zpětná vazba</strong><p>' + escape(shorten(item.feedback, 170)) + '</p></div>' : '') + preview(item) +
@@ -85,9 +97,9 @@ window.REVIEW = (() => {
       (items.length ? '<button type="button" class="secondary" data-review-reset>Zrušit filtry</button>' : '<a class="secondary" href="#umisteni">Přehled studentů →</a>') + '</div>';
   }
   const resultLabel = () => 'Zobrazené podklady: ' + matching().length + ' z ' + items.length;
-  function render({people = [], db = {}} = {}) {
-    items = collect(people, db);
-    return '<section class="review-workspace" data-review-queue><header class="rv-hero"><div><small>KOORDINÁTOR IVP · 2026/2027</small><h1>Předané práce<br>studentů.</h1><p>Záznamy z praxe i reflexe na jednom místě. Nejdřív uvidíte práce, které čekají na vaši odpověď.</p></div><aside><details class="rv-guide"><summary>Jak probíhá rozbor?</summary><p>Otevřete předanou práci. Připojte zpětnou vazbu a rozbor uzavřete, nebo jej vraťte studentovi k doplnění.</p></details><a href="#umisteni">Zpět na přehled studentů →</a></aside></header>' +
+  function render({people = [], db = {}, evidence = () => []} = {}) {
+    items = collect(people, db, evidence);
+    return '<section class="review-workspace" data-review-queue><header class="rv-hero"><div><small>KOORDINÁTOR IVP · 2026/2027</small><h1>Předané práce<br>studentů.</h1><p>Záznamy, pracovní archy, papírové doklady a reflexe na jednom místě. Nejdřív uvidíte předané práce.</p></div><aside><details class="rv-guide"><summary>Jak probíhá rozbor?</summary><p>Otevřete předanou práci. U záznamů a reflexí můžete připojit zpětnou vazbu a rozbor uzavřít nebo vrátit. Pracovní archy a papírové doklady zde otevřete k nahlédnutí.</p></details><a href="#umisteni">Zpět na přehled studentů →</a></aside></header>' +
       '<nav class="rv-statuses" aria-label="Stav podkladů">' + Object.entries(stateNames).map(([state,label]) => '<button type="button" data-review-state="' + state + '" aria-pressed="' + (filter.state === state) + '"><strong>' + (state === 'all' ? items.length : items.filter(item => item.status === state).length) + '</strong><span>' + label + '</span></button>').join('') + '</nav>' +
       '<form class="rv-filters" aria-label="Hledání v podkladech"><label>Student, téma nebo blok<input type="search" data-review-query value="' + escape(filter.query) + '" placeholder="Začněte jménem nebo tématem…"></label><label>Typ podkladu<select data-review-type>' + Object.entries(typeNames).map(([type,label]) => '<option value="' + type + '"' + (filter.type === type ? ' selected' : '') + '>' + label + '</option>').join('') + '</select></label><button type="button" class="secondary" data-review-reset>Zrušit filtry</button></form>' +
       '<div class="rv-results"><p role="status" aria-live="polite" data-review-count>' + resultLabel() + '</p><small>Čekající → vrácené → uzavřené</small></div><div class="rv-grid" data-review-cards>' + cards() + '</div><p class="rv-local-note">Pracovní přehled v tomto prohlížeči. Uzavření jednotlivého rozboru samo neuzavírá celou praxi.</p></section>';
