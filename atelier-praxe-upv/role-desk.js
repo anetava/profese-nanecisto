@@ -45,7 +45,7 @@ window.RoleDesk = (() => {
       '<div class="actions"><button type="submit" value="accept" class="primary">Přijmout studenta</button><button type="submit" value="decline" class="secondary">Oznámit, že není místo</button></div></form>').join('');
     const acceptedRows=accepted.map(({person,prep})=>{
       const answer=(prep.schoolReplies||[]).filter(item=>item.schoolId===school.id && item.decision==='accept').at(-1);
-      return '<div class="overview-row"><div><strong>'+esc(person.name)+'</strong><small>'+esc(prep.focus||'Praxe potvrzena')+'</small>'+
+      return '<div class="overview-row"><div><strong>'+esc(person.name)+'</strong><small>'+esc(prep.focus||'Praxe potvrzena')+'</small><p>'+esc(PREP.mentorName(school.id))+'</p>'+
         (answer?.note?'<p>Vzkaz školy · '+esc(answer.note)+'</p>':'')+'</div></div>';
     }).join('');
     return heading('Zástupce cvičné školy',school.name,'Na této stránce vyřídíte přijetí na vaše pracoviště. Vaše odpověď se objeví u žádosti studenta i v přehledu koordinátora IVP.')+
