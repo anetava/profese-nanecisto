@@ -36,13 +36,15 @@
   }
   try {stored=localStorage.getItem(KEY);db=hydrate(JSON.parse(stored));} catch {db=hydrate(null);}
 
-  let role=window.IVP_ROSTER?'ivp':'student',who=people[0].id,search='',statusFilter='all';
-  const roleProfiles=window.IVP_ROSTER&&!window.IVP_PRESENTATION?[['ivp','Koordinátor IVP']]:[['mentor','Cvičný učitel'],['ivp','Koordinátor IVP'],...RoleDesk.profiles];
-  const allowedPeople=()=>role==='student'?people.filter(p=>p.id===who):role==='ivp'?people:role==='mentor'?people.filter(p=>p.id!=='sam'):[];
+  let role=window.IVP_ROSTER?'ivp':'student',who=people[0].id,search='',statusFilter='all',mentorSchool='';
+  const roleProfiles=window.IVP_ROSTER&&!window.IVP_PRESENTATION?[['ivp','Koordinátor IVP']]:[['ivp','Koordinátor IVP'],...RoleDesk.profiles,...PREP.schools.map(s=>['mentor/'+s.id,'Cvičný učitel · '+s.name])];
+  const allowedPeople=()=>role==='student'?people.filter(p=>p.id===who):role==='ivp'?people:role==='mentor'?PREP.mentorStudents(people,db,mentorSchool):[];
+  const selectedProfile=()=>role==='student'?'student/'+who:role==='mentor'?'mentor/'+mentorSchool:role;
   function useProfile(value){
+    if(value==='mentor')value='mentor/technika'; // Older local demo selection.
     const [next,id]=value.split('/');
     if(next==='student' && people.some(p=>p.id===id)){role=next;who=id;}
-    else if(roleProfiles.some(([key])=>key===value)){role=value;if(role==='mentor' && !allowedPeople().some(p=>p.id===who))who=allowedPeople()[0].id;}
+    else if(roleProfiles.some(([key])=>key===value)){role=next==='mentor'?'mentor':value;mentorSchool=role==='mentor'?id:'';if(role==='mentor' && !allowedPeople().some(p=>p.id===who))who=allowedPeople()[0]?.id||people[0].id;}
   }
   const entryProfile=new URLSearchParams(location.search).get('profil');
   try {useProfile(entryProfile||sessionStorage.getItem(KEY+'.view')||(window.IVP_ROSTER?'ivp':'student/alex'));} catch {if(entryProfile)useProfile(entryProfile);}
@@ -180,6 +182,7 @@
     (role==='student'?'<div class="export-actions"><button class="secondary" data-exp-kind="full">Stáhnout celé portfolio</button><button class="secondary" data-exp-kind="brief">Stáhnout stručné portfolio</button></div>':'')+COMPUI.summary(visibleRecords())+finalCard+'<div class="panel portfolio-toolbar"><label>Hledat v portfoliu<input type="search" id="filter-q" placeholder="Téma, datum, kompetence…" value="'+e(search)+'"></label><label>Stav<select id="filter-st">'+[['all','Všechny záznamy'],...['draft','submitted','returned','confirmed'].map(s=>[s,statusName(s)])].map(([v,l])=>'<option value="'+v+'"'+(v===statusFilter?' selected':'')+'>'+e(l)+'</option>').join('')+'</select></label><button class="primary" data-print>Vytisknout celé portfolio / PDF</button></div><div class="records-list" id="results">'+listRecords()+'</div>';
   }
   function staff(){
+    if(role==='mentor'&&!allowedPeople().length)return section('Ukázková role · '+PREP.mentorName(mentorSchool),'Zatím nemáte přiděleného studenta','Student se zde objeví po potvrzení přijetí na vaše modelové pracoviště.')+link('materialy','Dokumenty ke stažení');
     const pending=allowedPeople().flatMap(p=>db[p.id].records.filter(r=>r.status==='submitted').map(r=>({p,r})));
     return section('Ukázková role · '+names[role],role==='mentor'?'Co čeká na rozbor?':'Přehled pedagogických praxí',role==='mentor'?'Otevřete práci studenta, přečtěte si reflexi a doplňte zpětnou vazbu.':'Odpovězte na reflexi, rozhodněte o žádosti o cvičnou školu nebo otevřete portfolio studujícího.')+
     shortcuts()+(role==='ivp'?RoleDesk.coordination(db,people):'')+
@@ -203,7 +206,14 @@
       '<div class="hub-grid">'+catalog.filter(x=>x[0]!=='ivp').map(([id,name,kind,title,desc,photo])=>'<a class="hub-card" href="#'+id+'"><img src="'+photo+'" alt=""><div><small>'+e(name)+'</small><h3>'+e(title)+'</h3><p>'+e(desc)+'</p><span aria-hidden="true">↗</span></div></a>').join('')+'</div>';
   }
   function render(){
-    const rawPage=IVP_PRESENTATION_TOOLS.page(route(),role), special=RoleDesk.isSpecial(role);
+    let rawPage=IVP_PRESENTATION_TOOLS.page(route(),role);const special=RoleDesk.isSpecial(role);
+    if(role==='mentor'){
+      const assigned=allowedPeople();
+      if(!assigned.some(p=>p.id===who)&&assigned.length)who=assigned[0].id;
+      if(!assigned.length||! /^(ivp|skola|portfolio|skills|praxe|reflexe|zadani|arch|materialy|sources)(\/|$)/.test(rawPage)){
+        if(!/^(materialy|sources)(\/|$)/.test(rawPage))rawPage='ivp';
+      }
+    }
     const scenarioMatch=/^(nacvik|adaptio)\/situace\/([1-3])$/.exec(rawPage);
     const routedPage=special&&!['start','sources','materialy','adaptio'].includes(rawPage)?'ivp':scenarioMatch?scenarioMatch[1]:rawPage;
     const page=window.IVP_ROSTER && routedPage==='ivp'?'studium':routedPage;
@@ -248,8 +258,8 @@
     else if(parts[0]==='nahled'&&role==='student'&&['full','brief'].includes(parts[1]))content=link('materialy','← Dokumenty k praxím','text-btn')+section(person().name,parts[1]==='brief'?'Moje stručné portfolio':'Moje celé portfolio')+'<div class="export-actions"><button class="primary" data-exp-kind="'+parts[1]+'">Stáhnout HTML ↓</button><button class="secondary" data-preview-print>Tisk / uložit PDF</button></div><iframe class="doc-preview" title="Náhled mého portfolia" id="export-preview"></iframe>';
     else if(page==='portfolio')content=portfolio();
     else if(page==='plan'&&role==='student')content=(window.IVP_ROSTER?'<aside class="plan-placement-note"><strong>Vaše konkrétní dny praxe a rozborů</strong><p>Období ze seznamu umístění najdete v <a href="#umisteni">Moje praxe</a>. Zde si doplníte jednotlivé dny do vlastního kalendáře.</p></aside>':'')+'<div id="plan-space">'+PLAN.render(current().events,modules)+'</div><div class="calendar-take"><button type="button" class="secondary" data-calendar '+(current().events.length?'':'disabled')+'>Stáhnout termíny do mého kalendáře ↓</button><small>Soubor ICS pro kalendář v telefonu, Outlook nebo Google Kalendář.</small></div>';
-    else content=role==='student'?studentHome():staff()+practiceLinks()+STAFFTOOLS.render(db,allowedPeople(),role);
-    root.innerHTML='<header class="site-head"><a class="brand" href="#start"><span class="foxy-wordmark" aria-label="Foxy Studio">FOXY<b>STUDIO</b></span><span>Ateliér praxí<small>Učitelství praktického vyučování</small></span></a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-navigation">Nabídka <span aria-hidden="true">＋</span></button><nav id="main-navigation" aria-label="Hlavní nabídka">'+nav.map(([id,name])=>'<a href="#'+id+'" '+(active===id?'aria-current="page"':'')+'>'+e(name)+'</a>').join('')+'</nav><label class="account"><span class="sr">Pracovní náhled profilu</span><select id="mode">'+[...people.map(p=>['student/'+p.id,p.name+' · student']),...roleProfiles].map(([id,l])=>'<option value="'+id+'" '+(id===(role==='student'?'student/'+who:role)?'selected':'')+'>'+e(l)+'</option>').join('')+'</select></label></header><main id="content" tabindex="-1"><nav class="orientation" aria-label="Orientace"><a href="#start">Úvod</a><a href="#studium">Šest bloků praxe</a><span>'+e(role==='student'?'Pohled studenta · '+person().name:roleProfiles.find(p=>p[0]===role)?.[1]||role)+'</span></nav>'+content+'</main><footer class="appfoot"><span>'+(window.IVP_ROSTER?'Soukromý seznam v tomto prohlížeči · přepínač profilů není přihlášení':'Ukázkové role · údaje se ukládají v tomto prohlížeči')+'</span><a href="#materialy">Dokumenty ke stažení</a><a href="#sources">Metodiky a zdroje</a></footer>';
+    else content=role==='student'?studentHome():staff()+(role==='mentor'&&!allowedPeople().length?'':practiceLinks()+STAFFTOOLS.render(db,allowedPeople(),role));
+    root.innerHTML='<header class="site-head"><a class="brand" href="#start"><span class="foxy-wordmark" aria-label="Foxy Studio">FOXY<b>STUDIO</b></span><span>Ateliér praxí<small>Učitelství praktického vyučování</small></span></a><button class="nav-toggle" type="button" aria-expanded="false" aria-controls="main-navigation">Nabídka <span aria-hidden="true">＋</span></button><nav id="main-navigation" aria-label="Hlavní nabídka">'+nav.map(([id,name])=>'<a href="#'+id+'" '+(active===id?'aria-current="page"':'')+'>'+e(name)+'</a>').join('')+'</nav><label class="account"><span class="sr">Pracovní náhled profilu</span><select id="mode">'+[...people.map(p=>['student/'+p.id,p.name+' · student']),...roleProfiles].map(([id,l])=>'<option value="'+id+'" '+(id===selectedProfile()?'selected':'')+'>'+e(l)+'</option>').join('')+'</select></label></header><main id="content" tabindex="-1"><nav class="orientation" aria-label="Orientace"><a href="#start">Úvod</a><a href="#studium">Šest bloků praxe</a><span>'+e(role==='student'?'Pohled studenta · '+person().name:roleProfiles.find(p=>p[0]===selectedProfile())?.[1]||role)+'</span></nav>'+content+'</main><footer class="appfoot"><span>'+(window.IVP_ROSTER?'Soukromý seznam v tomto prohlížeči · přepínač profilů není přihlášení':'Ukázkové role · údaje se ukládají v tomto prohlížeči')+'</span><a href="#materialy">Dokumenty ke stažení</a><a href="#sources">Metodiky a zdroje</a></footer>';
     if(parts[0]==='arch')SHEETS.bind(root,parts[1],current(),role,(id,row)=>{const before=current().sheets;const rows=before?.[id]||[];current().sheets={...before,[id]:rows.some(r=>r.id===row.id)?rows.map(r=>r.id===row.id?row:r):[...rows,row]};if(persist())return true;current().sheets=before;toast('Arch se nepodařilo uložit.');return false;},parts[2],{practiceId:sheetPractice,records:visibleRecords});
     root.querySelector('.nav-toggle').onclick=event=>{const button=event.currentTarget,head=root.querySelector('.site-head'),open=button.getAttribute('aria-expanded')!=='true';button.setAttribute('aria-expanded',String(open));head.setAttribute('data-nav-open',String(open));button.querySelector('span').textContent=open?'−':'＋';};
     root.querySelectorAll('a[href="zaverecny-vystup.html"]:not([download])').forEach(a=>a.onclick=event=>{event.preventDefault();try{location.href=FINAL_OUTPUT_CONTEXT.link(role==='student'?person():null);}catch(err){toast(err.message);}});
