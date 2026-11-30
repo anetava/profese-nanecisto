@@ -25,6 +25,9 @@ window.PREP = (() => {
   const pick=(val,other)=>val===other?' selected':'';
   const schoolOptions=(value,alternate=false)=>'<option value="">'+(alternate?'Zatím bez náhradní volby':'Vyberte školu')+'</option>'+schools.map(([id,name,field])=>'<option value="'+id+'"'+pick(id,value)+'>'+escape(name+' · '+field)+'</option>').join('');
   const titleOf=id=>school(id)?.[1]||'Nevybráno';
+  // One fictional teacher per model school; this is not a real staff assignment.
+  const mentorName=id=>school(id)?'Modelový cvičný učitel · '+titleOf(id):'';
+  const mentorStudents=(people,db,schoolId)=>school(schoolId)?people.filter(p=>db[p.id]?.prep?.status==='confirmed'&&db[p.id].prep.current===schoolId):[];
   function preference(s){
     return '<form data-prep="choice" class="panel"><h2>Kde chcete učit?</h2><p>Vyberte pracoviště pro řízenou praxi a činnost, kterou si tam chcete vyzkoušet.</p><div class="fields"><label>První volba<select required name="primary">'+schoolOptions(s.primary)+'</select></label><label>Náhradní volba<select name="backup">'+schoolOptions(s.backup,true)+'</select></label>'+Volba.field({label:'Co potřebuji na praxi vyzkoušet',name:'focus',max:600,value:s.focus||'',items:['Vést krátkou instruktáž','Sledovat práci žáků ve dvojicích','Vyzkoušet zpětnou vazbu po praktickém úkolu']})+'</div>'+
       '<p data-error hidden role="status" class="notice"></p><div class="actions"><button class="primary" value="send">Předat volbu koordinátorovi</button><button class="secondary" value="draft" formnovalidate>Uložit rozepsané</button></div></form>';
@@ -47,7 +50,7 @@ window.PREP = (() => {
     const showReply=reply?.note && (s.status==='confirmed'||s.status==='exhausted'||(s.declined.length&&s.status==='coordinator'));
     const message=showReply?'<p><b>Vzkaz školy · '+escape(titleOf(reply.schoolId))+'</b><br>'+escape(reply.note)+'</p>':'';
     const selection=s.primary?'<p>První volba · '+escape(titleOf(s.primary))+(s.backup?'<br>Náhradní volba · '+escape(titleOf(s.backup)):'')+'</p>':'';
-    return '<article class="panel"><span class="tag">'+escape(labels[s.status])+'</span><h2>'+escape(s.status==='confirmed'?titleOf(s.current):'Moje škola')+'</h2><p>'+escape(description[s.status])+'</p>'+selection+(s.focus?'<p><b>Zaměření praxe</b><br>'+escape(s.focus)+'</p>':'')+note+message+'</article>';
+    return '<article class="panel"><span class="tag">'+escape(labels[s.status])+'</span><h2>'+escape(s.status==='confirmed'?titleOf(s.current):'Moje škola')+'</h2><p>'+escape(description[s.status])+'</p>'+selection+(s.status==='confirmed'?'<p><b>Cvičný učitel v ukázce</b><br>'+escape(mentorName(s.current))+'</p>':'')+(s.focus?'<p><b>Zaměření praxe</b><br>'+escape(s.focus)+'</p>':'')+note+message+'</article>';
   }
   function coordinator(s){
     if(s.status!=='coordinator')return '';
@@ -103,5 +106,5 @@ window.PREP = (() => {
       }
     };
   }
-  return {render,bind,schoolName:titleOf,statusLabel:id=>labels[id]||labels.draft,schoolReply,schools:schools.map(([id,name])=>({id,name}))};
+  return {render,bind,schoolName:titleOf,mentorName,mentorStudents,statusLabel:id=>labels[id]||labels.draft,schoolReply,schools:schools.map(([id,name])=>({id,name}))};
 })();
