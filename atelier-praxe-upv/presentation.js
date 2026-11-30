@@ -8,7 +8,7 @@
   };
   const url = cleanURL(location.href);
   const active = url.searchParams.get('demo') === '1';
-  const page = (raw, role) => active && role === 'ivp' ? 'podklady' : active && raw === 'umisteni' ? 'ivp' : raw;
+  const page = (raw, role) => { if (!active) return raw; if (raw === 'umisteni') return role === 'student' ? 'skola' : 'ivp'; if (role !== 'student' && /^(podpora|nacvik|adaptio|ss|kurzy)(\/|$)/.test(raw)) return 'ivp'; return raw; };
   const required = new Set(['ivp','group','guided','micro','continuous','reflection']);
   const records = rows => rows.filter(r => ['submitted','confirmed'].includes(r.status) && required.has(r.moduleId) && !r.tool && !r.isRetry);
   window.IVP_PRESENTATION = active;
