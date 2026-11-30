@@ -52,7 +52,7 @@
     if(!allowedPeople().some(p=>p.id===id)||(!shared&&role!=='student'))return [];
     const entry=db[id], legacy=entry.records.map(r=>PRACTICE.readable(r,role)).filter(Boolean);
     const sheets=SHEETS.portfolio(entry).filter(r=>['ivp','group','guided','micro','continuous','reflection'].includes(r.practiceId||r.moduleId)&&SHEETS.canReadSheet(r.sheet,role));
-    return [...legacy,...sheets].filter(r=>!shared||['submitted','confirmed'].includes(r.status));
+    return [...legacy.filter(r=>!shared||['submitted','returned','confirmed'].includes(r.status)),...sheets.filter(r=>!shared||['submitted','confirmed'].includes(r.status))];
   };
   const refContext=()=>({
     db,who,role,people:allowedPeople(),toast,openRecord,practiceRecords:(id=who)=>practiceEvidence(id),sharedPracticeRecords:id=>practiceEvidence(id,true),recordRoute,canSee:id=>allowedPeople().some(p=>p.id===id),
