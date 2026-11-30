@@ -72,7 +72,7 @@
   const names={student:'Student',mentor:'Cvičný učitel',ivp:'Koordinátor IVP'};
   const section=(ey,title,desc='')=>'<header class="subhead"><small class="eyebrow">'+e(ey)+'</small><h1>'+e(title)+'</h1>'+(desc?'<p>'+e(desc)+'</p>':'')+'</header>';
   const visibleRecords=()=>allowedPeople().some(p=>p.id===who)
-    ? [...current().records.map(r=>PRACTICE.readable(r,role)).filter(Boolean),...(role==='student'?[...Object.values(current().tools||{}).flat(),...current().retries]:[]),...SHEETS.portfolio(current()).filter(r=>role==='student'||['submitted','confirmed'].includes(r.status)),...IVPREF.portfolio(refContext())].filter(r=>role==='student'||r.status!=='draft')
+    ? [...current().records.map(r=>PRACTICE.readable(r,role)).filter(Boolean),...(role==='student'?[...Object.values(current().tools||{}).flat(),...current().retries]:[]),...SHEETS.portfolio(current()).filter(r=>SHEETS.canReadSheet(r.sheet,role)&&(role==='student'||['submitted','confirmed'].includes(r.status))),...IVPREF.portfolio(refContext())].filter(r=>role==='student'||r.status!=='draft')
     : [];
   const fmt=d=>d?new Intl.DateTimeFormat('cs-CZ',{day:'numeric',month:'long',year:'numeric'}).format(new Date(d+'T12:00:00')):'';
   function toast(msg){const node=document.getElementById('toast');node.textContent=msg;clearTimeout(toast.t);toast.t=setTimeout(()=>node.textContent='',3500);}
