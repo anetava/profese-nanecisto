@@ -139,7 +139,11 @@ window.BLOCKS = (() => {
   const activity = (id, choice) => get(id)?.activities.find(item => item.id === String(choice));
   const prompts = (id, choice) => activity(id, choice)?.prompts || get(id)?.prompts || [];
   function sheetLink(item,role='student') {
-    return (role==='student'?'<a class="primary" href="#'+(['group','guided'].includes(item.id)?'praxe/':'arch/')+item.id+'">Vyplnit arch online</a>':'')+'<a class="secondary" href="' + item.file + '?v=sesity2" download aria-label="Stáhnout pracovní list, ' + escape(item.sheet) + ', DOCX">Upravit ve Wordu · DOCX ↓</a><a class="secondary" href="materialy/' + item.id + '.pdf?v=sesity2" download aria-label="Stáhnout pracovní list, ' + escape(item.sheet) + ', PDF">Prázdný arch pro ruční vyplnění · PDF ↓</a>';
+    const current=phaseTitles.has(item.id);
+    const online=role==='student'?'<a class="primary" href="#'+(['group','guided'].includes(item.id)?'praxe/':'arch/')+item.id+'">Vyplnit arch online</a>':'';
+    const blank=current?'<button type="button" class="secondary" data-blank-practice="'+escape(item.id)+'">Prázdný aktuální arch · tisk / PDF</button>':'';
+    const older='<a class="secondary" href="'+item.file+'?v=sesity2" download>'+ (current?'Doplňková pomůcka · Word':'Pracovní list · Word')+' ↓</a><a class="secondary" href="materialy/'+item.id+'.pdf?v=sesity2" download>'+(current?'Doplňková pomůcka · PDF':'Prázdný pracovní list · PDF')+' ↓</a>';
+    return online+blank+older;
   }
   function sourceLinks(item,role,annexesOnly=false) {
     const allFiles = window.IVP_DOCUMENTS?.[item.id] || [];
