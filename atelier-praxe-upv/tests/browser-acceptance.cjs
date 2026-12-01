@@ -43,8 +43,8 @@ async function run(){
     // Fake sentinel representing a pre-existing local working store; never real data.
     const isolation=await page.evaluate(()=>{
       const keys=['ivp.roster.2026-2027','atelier-praxe-upv.live.v1'];
-      const marker=JSON.stringify({fictional:'DO NOT CHANGE'});
-      keys.forEach(key=>localStorage.setItem(key,marker));
+      const markers=[JSON.stringify({people:[{id:'fictional-sentinel',name:'FIKTIVNI-SENTINEL'}],placements:[]}),JSON.stringify({fictional:'DO NOT CHANGE'})];
+      keys.forEach((key,i)=>localStorage.setItem(key,markers[i]));
       const failures=[];
       for(const attempt of [()=>IVP_IMPORT.restoreBackup({}),()=>IVP_IMPORT.restoreWorkingBackup({},[],'ivp',{},()=>{})]){
         try{attempt();failures.push('unexpected success');}
@@ -53,7 +53,7 @@ async function run(){
       const root=document.createElement('div');
       root.innerHTML=IVP_IMPORT.render();
       IVP_IMPORT.bind(root);
-      return {failures,untouched:keys.every(key=>localStorage.getItem(key)===marker),inputs:root.querySelectorAll('input[type=file]').length,isolated:window.IVP_ROSTER===null};
+      return {failures,untouched:keys.every((key,i)=>localStorage.getItem(key)===markers[i]),inputs:root.querySelectorAll('input[type=file]').length,isolated:window.IVP_ROSTER===null};
     });
     assert.deepEqual(isolation,{failures:[],untouched:true,inputs:0,isolated:true});
     await page.reload();
