@@ -19,3 +19,10 @@ Nezavádět samostatnou akademickou roli do organizačního toku. Případná op
 4. EU infrastruktura (preferovaně Google Cloud/Firebase, konkrétní umístění a náklady ověřit před zřízením); výchozí zákaz přístupu. Oddělit organizační údaje, soukromé koncepty, předané výstupy a přílohy; soukromé poznámky a dobrovolné nástroje nepřenášet do přehledů škol. Evidovat pouze nezbytná data, ne identifikovatelné údaje žáků. Logy bez textů reflexí a příloh.
 5. Ověřit s fiktivními účty na oddělených relacích a zařízeních: cizí student/škola/učitel, pokus změnit identitu v požadavku, neplatný přechod, souběh rozhodnutí, zamítnutá žádost, revokace přístupu, nepředaný koncept, soukromá příloha, záloha/obnova a zátěž pro 200–300 studentů. Žádné skutečné údaje.
 6. Teprve po schválení IVP/DPO a úspěchu bezpečnostních i metodických testů nasadit neutrální nebo institucionální URL. Žádný nákup domény ani změna DNS bez souhlasu.
+
+
+## Záznam ověření – 1. 12. 2026
+- V izolovaném lokálním prototypu organizačního serveru ověřeno 24/24 programových testů (15 doménových, 9 nových integračních s testovacími dvojníky). Zahrnují ověření hranice identity, změnu rozsahu účtu, odmítnutí a náhradní volbu školy, souběh rozhodnutí a rollback při neúspěšném zápisu.
+- Adaptér rozhraní pro Firebase Admin SDK zatím ověřen pouze testovacími dvojníky; skutečné SDK, emulátor, cloudová databáze a přihlašovací tokeny nebyly testovány. Nejde o produkční autentizaci ani nasazení.
+- Produkční zdrojový kód ponechán mimo tento veřejný repozitář. Samostatný soukromý repozitář pro produkční část Ateliéru nebyl nalezen; použité rozhraní GitHubu umožňuje zápis do existujících repozitářů, nikoli vytvoření nového. Nevyužívat repozitář jiné aplikace.
+- Další ověření: databázová pravidla s výchozím zákazem přímého přístupu klientů, skutečný emulátor a oddělené relace, vazba na konkrétní praxi, serverová vrstva pro seznamy a soubory, metodicky potvrzené projekce a auditní události. Až po schválení IVP/DPO skutečný provoz.
