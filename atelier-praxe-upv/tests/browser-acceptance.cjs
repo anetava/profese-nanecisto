@@ -65,6 +65,16 @@ async function run(){
           const html=await popup.locator('body').innerText();
           assert.match(html,/FOXY/);
           assert.equal(html.includes(marker),!blank,'Blank/filled mismatch '+code);
+          const tables=await popup.locator('.sheet-table table').evaluateAll(nodes=>nodes.map(table=>({
+            header:table.tHead?.rows.length||0,
+            cells:Array.from(table.rows[0]?.cells||[]).map(cell=>({tag:cell.tagName,scope:cell.scope})),
+            bodyRows:Array.from(table.tBodies).reduce((n,body)=>n+body.rows.length,0)
+          })));
+          for(const table of tables){
+            assert.equal(table.header,1,'Missing repeated print header '+code);
+            assert.ok(table.cells.length&&table.cells.every(cell=>cell.tag==='TH'&&cell.scope==='col'),'Invalid print column headers '+code);
+            assert.ok(table.bodyRows>0,'Missing printable table rows '+code);
+          }
           await savePDF(popup,code+'-'+(blank?'blank':'filled'));
         }finally{await popup.close();}
       }
