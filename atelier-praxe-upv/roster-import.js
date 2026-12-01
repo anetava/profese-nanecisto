@@ -3,6 +3,8 @@ window.IVP_ROSTER=null;
 try { const data=window.IVP_PRESENTATION ? null : JSON.parse(localStorage.getItem('ivp.roster.2026-2027')); if(data?.people?.length&&Array.isArray(data.placements))window.IVP_ROSTER=data; } catch {}
 window.IVP_IMPORT=(()=>{
 const key='ivp.roster.2026-2027';
+// Demo is an isolated fictional workspace. This is a local guard, not authorization.
+const requireLocalWorkingMode=()=>{if(window.IVP_PRESENTATION)throw Error('V ukázkovém režimu nelze načítat ani obnovovat skutečné seznamy studentů. Používejte pouze fiktivní údaje.');};
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 async function unzip(file){
 if(file.size>12000000)throw Error('Soubor je příliš velký. Použijte původní tabulku do 12 MB.');
@@ -63,6 +65,7 @@ if(obj.finalOutputs!==undefined)window.FINAL_OUTPUT_CONTEXT.validateDrafts(obj.f
 return obj;
 }
 function restoreBackup(input){
+requireLocalWorkingMode();
 const obj=validateBackup(input),ids=obj.roster.people.map(p=>p.id);
 window.FINAL_OUTPUT_CONTEXT.applyStorage([[key,JSON.stringify(obj.roster)],[stateKey,JSON.stringify(obj.db)],...window.FINAL_OUTPUT_CONTEXT.changes(obj.finalOutputs,ids)]);
 return obj;
@@ -92,6 +95,7 @@ const finalOutputs=obj.finalOutputs===undefined?undefined:Object.fromEntries(Obj
 return {db:next,finalOutputs};
 }
 function restoreWorkingBackup(input,people,role,db,save){
+requireLocalWorkingMode();
 const prepared=workingBackup(input,people,role,db),before=Object.fromEntries(people.map(p=>[p.id,db[p.id]]));
 try{
  Object.assign(db,prepared.db);
@@ -100,10 +104,11 @@ try{
 return true;
 }
 function bindRestore(root){
+if(window.IVP_PRESENTATION)return;
 const input=root.querySelector('#ivp-restore-backup');if(!input)return;
 input.onchange=async()=>{const result=root.querySelector('#restore-result');try{if(!input.files?.[0])return;if(input.files[0].size>12000000)throw Error('Použijte zálohu do 12 MB.');result.textContent='Kontroluji zálohu…';const obj=validateBackup(JSON.parse(await input.files[0].text()));result.innerHTML='<h3>'+obj.roster.people.length+' studentů · '+obj.roster.placements.length+' praxí</h3><p>Obnoví se také záznamy, reflexe, termíny a vaše úpravy. Případné místní pracovní údaje se nahradí.</p><button class="primary">Obnovit úplnou zálohu →</button>';result.querySelector('button').onclick=()=>{try{restoreBackup(obj);try{sessionStorage.setItem(stateKey+'.view','ivp');}catch{}location.hash='umisteni';location.reload();}catch(err){result.textContent=err.message;}};}catch(err){result.textContent=err instanceof SyntaxError?'Soubor není platná záloha JSON.':err.message;}};
 }
 
-function render(){return '<header class="local-hero"><small>KOORDINÁTOR IVP · 2026/2027</small><h1>Vaši studenti. Jejich praxe.</h1><p>Vyberte vyplněnou tabulku z počítače. Seznam se načte jen do tohoto prohlížeče. Nikomu nic neodešleme.</p></header><section class="local-card"><h2>Načíst studenty z tabulky</h2><label class="primary">Vybrat soubor Excel<input id="ivp-xlsx" type="file" accept=".xlsx" style="display:block;margin-top:16px"></label><div id="import-result" role="status" aria-live="polite"></div><p>Stejná tabulka, kterou jste vyplnila: listy Studenti a praxe a Skoly.</p></section><section class="local-card"><h2>Obnovit z uložené zálohy</h2><p>Pro nový počítač nebo prohlížeč použijte úplnou koordinátorskou zálohu JSON. Obnoví studenty i rozpracovanou praxi.</p><label>Vybrat zálohu<input id="ivp-restore-backup" type="file" accept=".json,application/json"></label><div id="restore-result" role="status" aria-live="polite"></div></section>';}
-function bind(root){bindRestore(root);const input=root.querySelector('#ivp-xlsx');if(!input)return;input.onchange=async()=>{const result=root.querySelector('#import-result');try{result.textContent='Kontroluji tabulku…';const data=parse(await unzip(input.files[0]));result.innerHTML='<h3>'+data.people.length+' studentů · '+data.placements.length+' praxí</h3><p>Chybějící termíny: '+data.placements.filter(r=>!r.term).length+'. Školy k doplnění: '+data.placements.filter(r=>!r.school).length+'.</p><button id="confirm-import" class="primary">Zobrazit studenty v Ateliéru →</button>';result.querySelector('button').onclick=()=>{try{localStorage.setItem(key,JSON.stringify(data));sessionStorage.setItem('atelier-praxe-upv.live.v1.view','ivp');location.hash='umisteni';location.reload()}catch{result.textContent='Prohlížeč nepovolil uložení. Povolte místní úložiště.'}};}catch(err){result.textContent=err.message;}};}
+function render(){if(window.IVP_PRESENTATION)return '<section class="local-card"><h2>Ukázkový režim</h2><p>Import skutečných seznamů a záloh není v ukázce dostupný. Používejte pouze fiktivní údaje.</p><a href="#studium">Zpět ke studijní cestě</a></section>';return '<header class="local-hero"><small>KOORDINÁTOR IVP · 2026/2027</small><h1>Vaši studenti. Jejich praxe.</h1><p>Vyberte vyplněnou tabulku z počítače. Seznam se načte jen do tohoto prohlížeče. Nejde o zabezpečený produkční systém; do schválení ostrého provozu používejte pouze fiktivní údaje.</p></header><section class="local-card"><h2>Načíst studenty z tabulky</h2><label class="primary">Vybrat soubor Excel<input id="ivp-xlsx" type="file" accept=".xlsx" style="display:block;margin-top:16px"></label><div id="import-result" role="status" aria-live="polite"></div><p>Stejná tabulka, kterou jste vyplnila: listy Studenti a praxe a Skoly.</p></section><section class="local-card"><h2>Obnovit z uložené zálohy</h2><p>Pro nový počítač nebo prohlížeč použijte úplnou koordinátorskou zálohu JSON. Obnoví studenty i rozpracovanou praxi.</p><label>Vybrat zálohu<input id="ivp-restore-backup" type="file" accept=".json,application/json"></label><div id="restore-result" role="status" aria-live="polite"></div></section>';}
+function bind(root){if(window.IVP_PRESENTATION)return;bindRestore(root);const input=root.querySelector('#ivp-xlsx');if(!input)return;input.onchange=async()=>{const result=root.querySelector('#import-result');try{result.textContent='Kontroluji tabulku…';const data=parse(await unzip(input.files[0]));result.innerHTML='<h3>'+data.people.length+' studentů · '+data.placements.length+' praxí</h3><p>Chybějící termíny: '+data.placements.filter(r=>!r.term).length+'. Školy k doplnění: '+data.placements.filter(r=>!r.school).length+'.</p><button id="confirm-import" class="primary">Zobrazit studenty v Ateliéru →</button>';result.querySelector('button').onclick=()=>{try{requireLocalWorkingMode();localStorage.setItem(key,JSON.stringify(data));sessionStorage.setItem('atelier-praxe-upv.live.v1.view','ivp');location.hash='umisteni';location.reload()}catch{result.textContent='Prohlížeč nepovolil uložení. Povolte místní úložiště.'}};}catch(err){result.textContent=err.message;}};}
 return {render,bind,parse,unzip,validateBackup,restoreBackup,workingBackup,restoreWorkingBackup};})();

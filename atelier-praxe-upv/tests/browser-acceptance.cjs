@@ -40,6 +40,29 @@ async function run(){
       files.push({file:name+'.pdf',bytes:bytes.length});
     };
     await go('studium');
+    // Fake sentinel representing a pre-existing local working store; never real data.
+    const isolation=await page.evaluate(()=>{
+      const keys=['ivp.roster.2026-2027','atelier-praxe-upv.live.v1'];
+      const markers=[JSON.stringify({people:[{id:'fictional-sentinel',name:'FIKTIVNI-SENTINEL'}],placements:[]}),JSON.stringify({fictional:'DO NOT CHANGE'})];
+      keys.forEach((key,i)=>localStorage.setItem(key,markers[i]));
+      const failures=[];
+      for(const attempt of [()=>IVP_IMPORT.restoreBackup({}),()=>IVP_IMPORT.restoreWorkingBackup({},[],'ivp',{},()=>{})]){
+        try{attempt();failures.push('unexpected success');}
+        catch(error){if(!/ukázkovém režimu/.test(error.message))failures.push(error.message);}
+      }
+      const root=document.createElement('div');
+      root.innerHTML=IVP_IMPORT.render();
+      IVP_IMPORT.bind(root);
+      return {failures,untouched:keys.every((key,i)=>localStorage.getItem(key)===markers[i]),inputs:root.querySelectorAll('input[type=file]').length,isolated:window.IVP_ROSTER===null};
+    });
+    assert.deepEqual(isolation,{failures:[],untouched:true,inputs:0,isolated:true});
+    await page.reload();
+    await page.locator('#content').waitFor();
+    assert.equal(await page.evaluate(()=>window.IVP_ROSTER),null,'Demo read a local working roster');
+    await page.evaluate(()=>{location.hash='umisteni'});
+    await page.locator('[data-preparation]').waitFor();
+    assert.equal(await page.locator('#ivp-xlsx,#ivp-restore-backup').count(),0);
+    await go('studium');
     const choices=await page.locator('#mode option').evaluateAll(nodes=>nodes.map(x=>({value:x.value,text:x.textContent})));
     for(const value of ['student/alex','ivp','school-technika','school-remesla','mentor/technika','mentor/remesla'])assert.ok(choices.some(x=>x.value===value),'Missing profile '+value);
     assert.ok(!choices.some(x=>/akademik/i.test(x.value+' '+x.text)));
