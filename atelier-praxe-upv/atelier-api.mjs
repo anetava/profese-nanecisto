@@ -11,7 +11,8 @@ const types=new Set(['application/pdf','image/jpeg','image/png']);
 export function createAtelierApi({getSession,origin=globalThis.location?.origin,fetchImpl=globalThis.fetch}={}){
  if(typeof getSession!=='function'||typeof fetchImpl!=='function')bad();
  const u=new URL(origin);if(u.origin!==origin||u.username||u.password||!(u.protocol==='https:'||(!globalThis.location&&u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname))))bad();
- if(globalThis.location&&(origin!==globalThis.location.origin||new URL(globalThis.location.href).searchParams.get('demo')==='1'))bad();
+ // The existing GitHub Pages site is a public demonstration, even without ?demo=1.
+ if(globalThis.location&&(origin!==globalThis.location.origin||new URL(globalThis.location.href).searchParams.get('demo')==='1'||/(^|\.)github\.io$/i.test(u.hostname)))bad();
  let boundKey=null,closed=false;
  async function session(){
   if(closed)throw new AtelierApiError('session_changed');
