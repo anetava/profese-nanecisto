@@ -1,0 +1,47 @@
+name: Ateliér browser acceptance
+on:
+  pull_request:
+    paths:
+      - 'atelier-praxe-upv/**'
+      - '.github/workflows/atelier-browser-acceptance.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install isolated test tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/atelier-tools" --no-audit --no-fund --save-exact playwright@1.51.1
+          "$RUNNER_TEMP/atelier-tools/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Run local fictional demo acceptance
+        env:
+          NODE_PATH: ${{ runner.temp }}/atelier-tools/node_modules
+        run: |
+          node --check atelier-praxe-upv/tests/browser-acceptance.cjs
+          node atelier-praxe-upv/tests/browser-acceptance.cjs "$RUNNER_TEMP/atelier-audit"
+      - name: Collect page counts
+        if: always()
+        run: |
+          if command -v pdfinfo >/dev/null; then
+            shopt -s nullglob
+            for pdf in "$RUNNER_TEMP"/atelier-audit/*.pdf; do
+              printf '%s: ' "$(basename "$pdf")"
+              pdfinfo "$pdf" | grep '^Pages:'
+            done
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: atelier-fictional-browser-audit
+          path: ${{ runner.temp }}/atelier-audit/
+          if-no-files-found: warn
+          retention-days: 7
