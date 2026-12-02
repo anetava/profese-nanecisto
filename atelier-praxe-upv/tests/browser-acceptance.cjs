@@ -57,7 +57,20 @@ async function run(){
     }
     await page.locator('.entry-primary').click();
     await page.waitForFunction(()=>location.hash==='#studium'&&!document.querySelector('#shell.student-entry'));
-    await go('start');
+    await page.locator('#main-navigation a[href="#start"]').click();
+    await page.locator('#shell.student-entry .entry-page').waitFor();
+    assert.equal(await page.locator('#main-navigation a[href="#start"]').getAttribute('aria-current'),'page');
+    for(const id of ['studium','materialy','portfolio','reflexe','skills','skola']){
+      await page.locator('.entry-quick a[href="#'+id+'"]').click();
+      await page.waitForFunction(hash=>location.hash==='#'+hash&&!document.querySelector('#shell.student-entry'),id);
+      assert.ok((await page.locator('#content').innerText()).trim().length>40,'Empty entry destination '+id);
+      await page.locator('#main-navigation a[href="#start"]').click();
+      await page.locator('#shell.student-entry .entry-page').waitFor();
+    }
+    await page.locator('.entry-card[href="#podpora"]').click();
+    await page.waitForFunction(()=>location.hash==='#podpora'&&!document.querySelector('#shell.student-entry'));
+    await page.locator('#main-navigation a[href="#start"]').click();
+    await page.locator('#shell.student-entry .entry-page').waitFor();
     await page.setViewportSize({width:390,height:844});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Student landing mobile overflow');
     await page.screenshot({path:path.join(output,'student-entry-mobile.png'),fullPage:true});
