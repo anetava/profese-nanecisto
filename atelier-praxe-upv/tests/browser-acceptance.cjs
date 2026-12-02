@@ -39,6 +39,34 @@ async function run(){
       assert.ok(bytes.length>1000,'Suspiciously short PDF: '+name);
       files.push({file:name+'.pdf',bytes:bytes.length});
     };
+    // Student landing: real clicks, not string-only link assertions.
+    await page.goto(origin+app+'?demo=1&profil=student/alex');
+    await page.locator('#shell.student-entry .entry-page').waitFor();
+    assert.equal(await page.locator('.entry-tile').count(),8);
+    assert.equal(await page.locator('.entry-ref').count(),6);
+    await page.locator('.entry-page img').evaluateAll(nodes=>Promise.all(nodes.map(img=>{img.loading='eager';return img.decode();})));
+    await page.screenshot({path:path.join(output,'student-entry-desktop.png'),fullPage:true});
+    for(const id of ['ivp','group','guided','micro','continuous','reflection']){
+      await page.locator('.entry-card[href="#praxe/'+id+'"]').click();
+      await page.locator('[data-sheet-form]').waitFor();
+      assert.equal(await page.locator('#shell.student-entry').count(),0);
+      await go('start');
+      await page.locator('.entry-ref[href="#reflexe/nova/'+id+'"]').click();
+      await page.locator('[data-rf-widget="block"][data-block="'+id+'"]').waitFor();
+      await go('start');
+    }
+    await page.locator('.entry-primary').click();
+    assert.equal(await page.locator('#shell.student-entry').count(),0);
+    await go('start');
+    await page.setViewportSize({width:390,height:844});
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Student landing mobile overflow');
+    await page.screenshot({path:path.join(output,'student-entry-mobile.png'),fullPage:true});
+    await page.setViewportSize({width:1440,height:960});
+    await page.locator('#mode').selectOption('ivp');
+    await page.waitForFunction(()=>location.hash==='#ivp'&&!document.querySelector('#shell.student-entry'));
+    await page.locator('#mode').selectOption('student/alex');
+    await page.locator('#shell.student-entry .entry-page').waitFor();
+    console.log('PASS: student landing default, photo loading, six practice clicks, six reflection clicks, mobile and staff isolation.');
     await go('studium');
     // Fake sentinel representing a pre-existing local working store; never real data.
     const isolation=await page.evaluate(()=>{
