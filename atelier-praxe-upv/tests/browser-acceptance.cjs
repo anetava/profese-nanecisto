@@ -237,8 +237,12 @@ async function run(){
       const answerMarker='Fiktivní didaktická odpověď '+code;
       await form.locator('textarea:visible').first().fill(answerMarker+'\nDruhý řádek vlastní odpovědi.');
       await form.locator('details.sheet-downloads summary').click();
-      for(const blank of [true,false]){
-        const selector=blank?'[data-sheet-print-blank]':'[data-sheet-print]';
+      const optionalMarker='Fiktivní nepovinná zkušenost '+code;
+      await form.evaluate((f,marker)=>{f.querySelector('[name="fAct_1.1"]').checked=true;f.querySelector('[name="fActText_1.1"]').value=marker;},optionalMarker);
+      let completeCore=null,completeAppendix=null;
+      for(const mode of ['blank','filled','core','appendix']){
+        const blank=mode!=='filled';
+        const selector={blank:'[data-sheet-print-blank]',filled:'[data-sheet-print]',core:'[data-sheet-print-core]',appendix:'[data-sheet-print-appendix]'}[mode];
         const pending=page.waitForEvent('popup');
         await form.locator(selector).click();
         const popup=await pending;
@@ -250,6 +254,16 @@ async function run(){
           assert.equal(html.includes(marker),!blank,'Blank/filled mismatch '+code);
           assert.equal(html.includes(answerMarker),!blank,'Private answer leaked or missing '+code);
           assert.equal(html.includes('Druhý řádek vlastní odpovědi.'),!blank,'Multiline answer mismatch '+code);
+          assert.equal(html.includes(optionalMarker),!blank,'Optional answer leaked or missing '+code);
+          const parts=await popup.evaluate(()=>{
+            const f=document.querySelector('[data-sheet-form]');
+            const core=[...f.children].filter(el=>!el.matches('.sheet-kraau,.sheet-basics')).map(el=>el.textContent);
+            const cards=[...f.querySelectorAll('.activity-evidence')].map(el=>el.textContent);
+            return {core,cards};
+          });
+          if(mode==='blank'){completeCore=parts.core;completeAppendix=parts.cards;assert.equal(parts.cards.length,18);}
+          if(mode==='core'){assert.deepEqual(parts.core,completeCore,'Core questions changed '+code);assert.equal(parts.cards.length,0);assert.match(html,/bez nepovinné přílohy/);}
+          if(mode==='appendix'){assert.deepEqual(parts.cards,completeAppendix,'Appendix content changed '+code);assert.equal(parts.core.length,1);assert.match(html,/Prázdná nepovinná kompetenční příloha/);}
           if(blank){
             await popup.emulateMedia({media:'print'});
             const rules=await popup.locator('.long-answer').evaluateAll(nodes=>nodes.map(el=>({bg:getComputedStyle(el).backgroundImage,line:getComputedStyle(el,'::after').borderTopStyle})));
@@ -265,7 +279,7 @@ async function run(){
             assert.ok(table.cells.length&&table.cells.every(cell=>cell.tag==='TH'&&cell.scope==='col'),'Invalid print column headers '+code);
             assert.ok(table.bodyRows>0,'Missing printable table rows '+code);
           }
-          await savePDF(popup,code+'-'+(blank?'blank':'filled'));
+          await savePDF(popup,code+'-'+mode);
         }finally{await popup.close();}
       }
     }
@@ -430,7 +444,7 @@ async function run(){
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Mobile horizontal overflow');
     assert.deepEqual(failures,[],'Uncaught browser errors');
     await fs.writeFile(path.join(output,'result.json'),JSON.stringify({status:'PASS',files,profiles:choices.map(x=>x.value),placementSteps,limitations:'PDF visual review and real server authorization remain separate.'},null,2));
-    console.log('PASS: six routes, twelve browser PDFs, profile menu, placement role transitions, mobile, basic routes. Review PDFs visually.');
+    console.log('PASS: six routes, 24 browser PDFs (full blank, filled, core, appendix), profile menu, placement role transitions, mobile, basic routes. Review PDFs visually.');
   }finally{await browser.close();}
 }
 run().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>server.close());
