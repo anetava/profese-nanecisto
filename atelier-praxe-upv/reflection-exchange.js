@@ -2,6 +2,7 @@
 window.RFX = (() => {
   const format = 'atelier-praxi.reflexe';
   const maxBytes = 65536;
+  const sharedBlocks = new Set(['ivp','group','guided','micro','continuous','reflection']);
   const bindings = new WeakMap();
   const encoder = new TextEncoder();
   const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
@@ -27,8 +28,8 @@ window.RFX = (() => {
     requireValue(packet.format===format && packet.version===1, 'Vyberte soubor reflexe stažený z Ateliéru praxí.');
     requireValue(typeof packet.studentId==='string' && ctx.people.some(p=>p.id===packet.studentId),
       'Tento studentský profil v ukázkové skupině není.');
-    requireValue(typeof packet.blockId==='string' && packet.blockId.length<=100 && ctx.validBlock(packet.blockId),
-      'Tento blok v Ateliéru není k dispozici.');
+    requireValue(typeof packet.blockId==='string' && packet.blockId.length<=100 && sharedBlocks.has(packet.blockId) && ctx.validBlock(packet.blockId),
+      'Předávat lze pouze reflexe šesti povinných bloků pedagogické praxe.');
     requireValue(typeof packet.id==='string' && /^rf-[a-zA-Z0-9][a-zA-Z0-9._-]{0,100}$/.test(packet.id),
       'Soubor nemá platné číslo reflexe.');
     requireValue(Number.isSafeInteger(packet.revision) && packet.revision>0 && packet.revision<=100000,
@@ -136,6 +137,7 @@ window.RFX = (() => {
       {type:p.status,author:'ivp',at:p.reviewedAt,message:p.message,revision:p.revision}]});
   }
   function item(row,role,studentId) {
+    if(!sharedBlocks.has(row.blockId))return '';
     const isStudent=role==='student' && row.status==='submitted';
     const isReviewer=role==='ivp' && ['returned','confirmed'].includes(row.status);
     if(!(isStudent||isReviewer))return '';
