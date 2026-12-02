@@ -56,7 +56,7 @@ async function run(){
       await go('start');
     }
     await page.locator('.entry-primary').click();
-    assert.equal(await page.locator('#shell.student-entry').count(),0);
+    await page.waitForFunction(()=>location.hash==='#studium'&&!document.querySelector('#shell.student-entry'));
     await go('start');
     await page.setViewportSize({width:390,height:844});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Student landing mobile overflow');
