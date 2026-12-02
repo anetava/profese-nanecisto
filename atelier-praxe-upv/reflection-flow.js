@@ -21,7 +21,8 @@ window.IVPREF = (() => {
   function readable(ctx,p,row) {
     if(!canSee(ctx,p) || !blockIds.includes(row.blockId) || !Object.hasOwn(labels,row.status))return null;
     if(ctx.role==='student')return row;
-    if(row.status==='draft')return null;
+    // Voluntary support reflections are private even for legacy submitted records.
+    if(!phaseIds.includes(row.blockId)||row.status==='draft')return null;
     // A student may save a revised draft while the coordinator still sees the last submitted version.
     const sent=history(row).filter(event=>event.type==='submitted').at(-1);
     return sent?{...row,topic:sent.topic||row.topic,observation:sent.observation,meaning:sent.meaning,next:sent.next,sourceId:sent.sourceId??row.submittedReference??(row.status==='submitted'?row.sourceId:'')}:null;
@@ -81,7 +82,7 @@ window.IVPREF = (() => {
     const choices=sourceChoices(ctx,p,block),selected=selection(row||{sourceId},choices,activity);
     return '<form class="fields rf-form" data-rf-compose data-source-key="'+esc(selected.value)+'" data-owner="'+esc(p)+'" data-block="'+esc(block)+'" data-id="'+esc(row?.id)+'"><label>Čeho se reflexe týká<select name="source">'+choices.map(o=>option(o.value,o.record?o.topic+' · '+displayDate(o.record.date):o.topic,selected.value)).join('')+'</select></label><div data-rf-source>'+sourcePreview(selected)+'</div>'+
       '<div class="rf-picks" data-rf-answers>'+responseFields(block,selected,row||{})+'</div>'+
-      '<div class="actions"><button type="submit" class="primary" value="submit">'+(row?.status==='returned'?'Znovu předat koordinátorovi':'Předat koordinátorovi IVP')+'</button><button class="secondary" type="submit" value="draft" formnovalidate>Uložit rozepsané</button></div><small>Rozepsanou reflexi vidíte jen vy. Předání ji zpřístupní koordinátorovi v této místní pracovní kopii. E-mail se neposílá.</small><p class="notice" data-rf-error role="alert" hidden></p></form>';
+      '<div class="actions">'+(phaseIds.includes(block)?'<button type="submit" class="primary" value="submit">'+(row?.status==='returned'?'Znovu předat koordinátorovi':'Předat koordinátorovi IVP')+'</button>':'')+'<button class="secondary" type="submit" value="draft" formnovalidate>Uložit '+(phaseIds.includes(block)?'rozepsané':'soukromou reflexi')+'</button></div><small>'+(phaseIds.includes(block)?'Rozepsanou reflexi vidíte jen vy. Předání ji zpřístupní koordinátorovi v této místní pracovní kopii. E-mail se neposílá.':'Dobrovolná reflexe je soukromá. Koordinátor ani cvičná škola ji v přehledu neuvidí. Ukládá se pouze v tomto prohlížeči.')+'</small><p class="notice" data-rf-error role="alert" hidden></p></form>';
   }
   function submittedSource(ctx,p,row) {
     if(ctx.role==='student'||!row.sourceId||!phaseIds.includes(row.blockId))return '';
@@ -96,7 +97,7 @@ window.IVPREF = (() => {
   function thread(ctx,p,row) {
     const answer=history(row).filter(e=>['returned','confirmed'].includes(e.type)).at(-1);
     const editable=ctx.role==='student'&&['draft','returned'].includes(row.status);
-    const exchange=window.RFX?.item(row,ctx.role,p)||'';
+    const exchange=phaseIds.includes(row.blockId)?(window.RFX?.item(row,ctx.role,p)||''):'';
     return '<div class="rf-thread" data-rf-row="'+esc(row.id)+'">'+submittedSource(ctx,p,row)+
       (answer?'<div class="rf-answer"><strong>'+esc(answer.type==='returned'?(row.status==='returned'?'Koordinátor IVP žádá o doplnění':'Poslední podnět koordinátora k doplnění'):'Zpětná vazba koordinátora IVP')+'</strong><p>'+esc(answer.message)+'</p></div>':'')+
       (editable?form(ctx,p,row.blockId,row):'<dl class="rf-body">'+bodyLines(row)+'</dl>')+
@@ -112,8 +113,8 @@ window.IVPREF = (() => {
     const peer=ctx.people.find(p=>p.id===ctx.who);
     const relevant=allVisible(ctx).filter(x=>x.p.id===peer.id&&x.row.blockId===blockId);
     const target=ctx.role==='student', composing=target&&opts.compose;
-    return '<section class="rf-section" data-rf-widget="block" data-block="'+esc(blockId)+'"><div class="rf-heading"><div><small class="eyebrow">Student a koordinátor IVP</small><h2>Reflexe bloku</h2></div><a href="#reflexe" class="text-btn">'+(target?'Moje reflexe':'Přehled reflexí')+' →</a></div>'+
-      (target?'<p>Vyberte situaci nebo svůj uložený zápis. Zvolte postřeh a další krok, případně je doplňte vlastními slovy. Odpověď koordinátora najdete u této reflexe.</p><details class="rf-new"'+(composing?' open':'')+'><summary>Vyplnit reflexi</summary>'+form(ctx,peer.id,blockId,null,opts.activityId,opts.sourceId)+'</details>':'')+
+    return '<section class="rf-section" data-rf-widget="block" data-block="'+esc(blockId)+'"><div class="rf-heading"><div><small class="eyebrow">'+(phaseIds.includes(blockId)?'Student a koordinátor IVP':'Soukromá podpora')+'</small><h2>Reflexe bloku</h2></div><a href="#reflexe" class="text-btn">'+(target?'Moje reflexe':'Přehled reflexí')+' →</a></div>'+
+      (target?'<p>Vyberte situaci nebo svůj uložený zápis. Zvolte postřeh a další krok, případně je doplňte vlastními slovy. '+(phaseIds.includes(blockId)?'Odpověď koordinátora najdete u této reflexe.':'Tato reflexe je dobrovolná a nepředává se koordinátorovi.')+'</p><details class="rf-new"'+(composing?' open':'')+'><summary>Vyplnit reflexi</summary>'+form(ctx,peer.id,blockId,null,opts.activityId,opts.sourceId)+'</details>':'')+
       (relevant.length?relevant.map(x=>rowCard(ctx,x.p,x.row,opts.focus===x.row.id)).join(''):target?'':'<p>Student zatím nepředal reflexi tohoto bloku.</p>')+'</section>';
   }
   function practiceHistory(ctx) {
@@ -131,7 +132,7 @@ window.IVPREF = (() => {
     const picks=allVisible(ctx),student=ctx.role==='student', person=opts.person || '',state=opts.state || '', block=opts.block || '';
     const available=picks.filter(x=>(!person||x.p.id===person)&&(!state||x.row.status===state)&&(!block||x.row.blockId===block));
     const filters='<div class="rf-filters">'+(!student?'<label>Studující<select data-rf-filter="person">'+option('','Všichni',person)+ctx.people.filter(p=>canSee(ctx,p.id)).map(p=>option(p.id,p.name,person)).join('')+'</select></label>':'')+
-      '<label>Blok<select data-rf-filter="block">'+option('','Všechny bloky',block)+blockIds.map(k=>option(k,blockName(k),block)).join('')+'</select></label><label>Stav<select data-rf-filter="state">'+option('','Všechny stavy',state)+Object.entries(labels).filter(([k])=>student||k!=='draft').map(([v,l])=>option(v,l,state)).join('')+'</select></label></div>';
+      '<label>Blok<select data-rf-filter="block">'+option('','Všechny bloky',block)+ (student?blockIds:phaseIds).map(k=>option(k,blockName(k),block)).join('')+'</select></label><label>Stav<select data-rf-filter="state">'+option('','Všechny stavy',state)+Object.entries(labels).filter(([k])=>student||k!=='draft').map(([v,l])=>option(v,l,state)).join('')+'</select></label></div>';
     const focusExists=picks.some(x=>x.row.id===opts.focus);
     const combined=[...available.map(x=>({date:x.row.date,html:rowCard(ctx,x.p,x.row,x.row.id===opts.focus)})),...practiceHistory(ctx).filter(r=>(!block||r.blockId===block)&&(!state||r.status===state))].sort((a,b)=>String(b.date).localeCompare(String(a.date)));
     return '<section class="rf-section" data-rf-widget="queue"><div class="rf-heading"><div><small class="eyebrow">'+(student?'Moje praxe':'Pedagogické praxe')+'</small><h2 tabindex="-1">'+(student?'Moje reflexe':ctx.role==='ivp'?'Reflexe pro koordinátora IVP':'Reflexe mých studentů')+'</h2></div></div><p>'+
@@ -211,6 +212,7 @@ window.IVPREF = (() => {
           const blockId=f.dataset.block, chosen=choicesFor(f), submit=action==='submit';
           if(!chosen||!blockIds.includes(blockId)||(!submit&&action!=='draft')||(f.dataset.id&&!old)||(old&&(!['draft','returned'].includes(old.status)||old.blockId!==blockId)))return;
           const observation=val('observation'),meaning=val('meaning'),next=val('next');
+          if(submit&&!phaseIds.includes(blockId))return error('Dobrovolné reflexe se nepředávají koordinátorovi.');
           if(submit&&(!observation||!meaning||!next))return error('Před předáním doplňte odpověď na všechny tři otázky.');
           if(!observation&&!meaning&&!next)return error('Vyberte alespoň jednu možnost nebo přidejte vlastní poznámku.');
           const revision=(Number(old?.revision)||0)+(submit?1:0);
@@ -220,7 +222,7 @@ window.IVPREF = (() => {
           if(!submit&&old?.status==='returned')record.submittedReference=old.submittedReference??old.sourceId??'';
           notice=submit?'Reflexe je ve frontě koordinátora v tomto prohlížeči.':'Rozepsaná reflexe je uložená.';
         }else{
-          if(ctx.role!=='ivp'||!old||old.status!=='submitted'||!['returned','confirmed'].includes(action))return;
+          if(ctx.role!=='ivp'||!old||!phaseIds.includes(old.blockId)||old.status!=='submitted'||!['returned','confirmed'].includes(action))return;
           const message=val('message');
           if(!message)return error('Doplňte prosím krátkou zprávu pro studenta.');
           record={...old,status:action,updatedAt:at,history:[...history(old),{type:action,at,author:'ivp',message,revision:old.revision}]};

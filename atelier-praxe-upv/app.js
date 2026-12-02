@@ -146,11 +146,11 @@
     const notes=role==='student'?(current().tools?.[page]||[]):[];
     const ref={nacvik:['Původní trenažér Foxy','https://foxy-studio-campus-pilot.web.app/modules/nanecisto/index.html#prace/upv'],ss:['Kampus Foxy · Praxe SŠ','https://foxy-studio-campus-pilot.web.app/']}[page];
     const last=notes.at(-1);
-    const recent=last?'<p class="saved-source"><strong>Poslední uložený podklad</strong> '+e(last.title)+' '+link(sourceRef(page,last.id),'Navázat reflexí pro IVP','text-btn')+'</p>':'';
+    const recent=last?'<p class="saved-source"><strong>Poslední uložený podklad</strong> '+e(last.title)+' '+link(sourceRef(page,last.id),'Navázat soukromou reflexí','text-btn')+'</p>':'';
     if(page==='nacvik')return '<div id="tool-space" data-page="nacvik">'+ATools.render(page,notes,role)+'</div>'+link('portfolio','Moje uložené přípravy →','text-btn');
     if(page==='adaptio'){
       if(scenarioMatch)return '<div id="tool-space" data-page="adaptio">'+ATools.adaptioCase()+'</div>';
-      const portfolio=role==='student'&&last?'<aside class="adapt-saved"><small class="eyebrow">V mém portfoliu</small><h3>'+e(last.title)+'</h3><p>'+e(last.nextStep)+'</p><div>'+link('portfolio','Otevřít moje portfolio','text-btn')+' '+link(sourceRef(page,last.id),'Připravit reflexi pro IVP','text-btn')+'</div></aside>':'';
+      const portfolio=role==='student'&&last?'<aside class="adapt-saved"><small class="eyebrow">V mém portfoliu</small><h3>'+e(last.title)+'</h3><p>'+e(last.nextStep)+'</p><div>'+link('portfolio','Otevřít moje portfolio','text-btn')+' '+link(sourceRef(page,last.id),'Připravit soukromou reflexi','text-btn')+'</div></aside>':'';
       const older=notes.length>1?'<details class="area-box"><summary>Dřívější přípravy · '+(notes.length-1)+'</summary>'+notes.slice(0,-1).reverse().map(r=>'<p><strong>'+e(r.title)+'</strong><br>'+e(r.nextStep)+' '+link(sourceRef(page,r.id),'Navázat reflexí','text-btn')+'</p>').join('')+'</details>':'';
       return '<div id="tool-space" data-page="adaptio">'+ATools.adaptioHome(role)+'</div>'+portfolio+older+blockNav(page)+blockExtras(page);
     }

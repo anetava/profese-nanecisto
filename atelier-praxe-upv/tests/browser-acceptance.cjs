@@ -39,6 +39,53 @@ async function run(){
       assert.ok(bytes.length>1000,'Suspiciously short PDF: '+name);
       files.push({file:name+'.pdf',bytes:bytes.length});
     };
+    // Voluntary support reflections must never be handed to staff, including via direct route or file.
+    const voluntary=['nacvik','adaptio','ss','kurzy'];
+    const privateIds=[];
+    for(const id of voluntary){
+      await go('reflexe/nova/'+id);
+      const widget=page.locator('[data-rf-widget="block"][data-block="'+id+'"]');
+      const form=widget.locator('.rf-new [data-rf-compose]');
+      await form.waitFor();
+      assert.equal(await form.locator('button[value=submit]').count(),0,'Private tool offers submission '+id);
+      const marker='FIKTIVNI-SOUKROMA-'+id;
+      for(const field of ['observation','meaning','next']){
+        const pick=form.locator('[data-pick-field]').filter({has:page.locator('input[data-pick-value][name="'+field+'"]')});
+        const details=pick.locator('details.pick-own');
+        if(await details.getAttribute('open')===null)await details.locator('summary').click();
+        await pick.locator('[data-pick-own]').fill(marker+'-'+field);
+      }
+      // A fabricated submit button still cannot change the local sharing state.
+      await form.evaluate(f=>{const b=document.createElement('button');b.type='submit';b.value='submit';b.formNoValidate=true;f.append(b);f.requestSubmit(b);b.remove();});
+      assert.match(await form.locator('[data-rf-error]').innerText(),/Dobrovolné reflexe se nepředávají/);
+      await form.locator('button[value=draft]').click();
+      const saved=widget.locator('[data-rf-card]').filter({has:page.locator('input[name=observation][value="'+marker+'-observation"]')});
+      await saved.waitFor();
+      const recordId=await saved.getAttribute('data-rf-card');
+      privateIds.push(recordId);
+      await page.reload();
+      await widget.locator('[data-rf-card="'+recordId+'"]').waitFor();
+      assert.equal(await widget.locator('[data-rf-card="'+recordId+'"] .rf-draft').count(),1);
+    }
+    await page.goto(origin+app+'?demo=1&profil=ivp#reflexe');
+    const queue=page.locator('[data-rf-widget="queue"]');
+    await queue.waitFor();
+    assert.equal(await page.locator('#mode').inputValue(),'ivp');
+    for(const id of privateIds)assert.equal(await queue.locator('[data-rf-card="'+id+'"]').count(),0);
+    for(const id of voluntary)assert.equal(await queue.locator('select[data-rf-filter=block] option[value="'+id+'"]').count(),0);
+    // Existing legacy submitted voluntary records are also invisible in staff views.
+    const legacyVisible=await page.evaluate(()=>{
+      const sample={id:'rf-legacy-private',blockId:'adaptio',status:'submitted',history:[{type:'submitted',observation:'FIKTIVNI-LEGACY'}]};
+      const ctx={role:'ivp',who:'fictional',people:[{id:'fictional',name:'Fiktivní'}],db:{fictional:{reflections:[sample]}}};
+      return IVPREF.queue(ctx).includes('rf-legacy-private')||IVPREF.portfolio(ctx).length!==0||RFX.item(sample,'student','fictional')!=='';
+    });
+    assert.equal(legacyVisible,false);
+    // A forged file with an optional block is rejected by the normal import UI.
+    const packet={format:'atelier-praxi.reflexe',version:1,kind:'submission',studentId:'alex',id:'rf-fake-private',blockId:'adaptio',revision:1,submittedAt:'2026-11-30T12:00:00.000Z',topic:'Fiktivní',observation:'Fiktivní',meaning:'Fiktivní',next:'Fiktivní'};
+    await queue.locator('[data-rfx-file]').setInputFiles({name:'fictional-private.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(packet))});
+    await queue.locator('[data-rfx-preview]').getByText(/Předávat lze pouze reflexe šesti povinných bloků/).waitFor({state:'attached'});
+    assert.equal(await queue.locator('[data-rfx-import]').count(),0);
+    console.log('PASS: voluntary support reflections are private, persisted, and blocked from staff and file transfer.');
     // Student landing: real clicks, not string-only link assertions.
     await page.goto(origin+app+'?demo=1&profil=student/alex');
     await page.locator('#shell.student-entry .entry-page').waitFor();
