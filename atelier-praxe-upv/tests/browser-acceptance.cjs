@@ -87,7 +87,7 @@ async function run(){
     const reflectionMarker=(id,field)=>'FIKTIVNI-REFLEXE-'+id+'-'+field;
     const savedReflectionIds={};
     const fillOwn=async(form,field,value)=>{
-      const pick=form.locator('[data-pick-field]').filter({has:form.locator('input[data-pick-value][name="'+field+'"]')});
+      const pick=form.locator('[data-pick-field]').filter({has:page.locator('input[data-pick-value][name="'+field+'"]')});
       const details=pick.locator('details.pick-own');
       if(await details.getAttribute('open')===null)await details.locator('summary').click();
       await pick.locator('[data-pick-own]').fill(value);
@@ -108,6 +108,7 @@ async function run(){
     // Reload each block; confirm only its own record and all three saved responses.
     for(const id of reflectionIds){
       await go('reflexe/nova/'+id);
+      await page.reload();
       const widget=page.locator('[data-rf-widget="block"][data-block="'+id+'"]');
       const saved=widget.locator('[data-rf-card="'+savedReflectionIds[id]+'"]');
       await saved.waitFor();
