@@ -234,6 +234,8 @@ async function run(){
       const marker='FIKTIVNI-AUDIT-'+code;
       await form.locator('[name=sheetTitle]').fill(marker);
       await form.locator('[name=sheetDate]').fill('2026-11-30');
+      const answerMarker='Fiktivní didaktická odpověď '+code;
+      await form.locator('textarea:visible').first().fill(answerMarker+'\nDruhý řádek vlastní odpovědi.');
       await form.locator('details.sheet-downloads summary').click();
       for(const blank of [true,false]){
         const selector=blank?'[data-sheet-print-blank]':'[data-sheet-print]';
@@ -246,6 +248,13 @@ async function run(){
           const html=await popup.locator('body').innerText();
           assert.match(html,/FOXY/);
           assert.equal(html.includes(marker),!blank,'Blank/filled mismatch '+code);
+          assert.equal(html.includes(answerMarker),!blank,'Private answer leaked or missing '+code);
+          assert.equal(html.includes('Druhý řádek vlastní odpovědi.'),!blank,'Multiline answer mismatch '+code);
+          if(blank){
+            await popup.emulateMedia({media:'print'});
+            const rules=await popup.locator('.long-answer').evaluateAll(nodes=>nodes.map(el=>({bg:getComputedStyle(el).backgroundImage,line:getComputedStyle(el,'::after').borderTopStyle})));
+            assert.ok(rules.length>0&&rules.every(rule=>rule.bg==='none'&&rule.line==='solid'),'Blank writing rules must not use gradients '+code);
+          }
           const tables=await popup.locator('.sheet-table table').evaluateAll(nodes=>nodes.map(table=>({
             header:table.tHead?.rows.length||0,
             cells:Array.from(table.rows[0]?.cells||[]).map(cell=>({tag:cell.tagName,scope:cell.scope})),
