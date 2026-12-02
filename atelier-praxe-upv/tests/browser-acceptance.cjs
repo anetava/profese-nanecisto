@@ -6,6 +6,8 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs/promises');
 const path=require('node:path');
 const http=require('node:http');
+// Keep the isolated transport regression tests in the same CI gate, before browser startup.
+require('node:child_process').execFileSync(process.execPath,['--test',path.join(__dirname,'atelier-api-session.test.mjs')],{stdio:'inherit'});
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..','..');
 const output=path.resolve(process.argv[2]||'/tmp/atelier-audit');
