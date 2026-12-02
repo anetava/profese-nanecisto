@@ -42,7 +42,6 @@ async function run(){
       // Chromium emits uncompressed page dictionary markers; this is a fixture-specific regression check.
       const pageCount=(bytes.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length;
       assert.ok(pageCount>0,'Missing Chromium page dictionaries: '+name);
-      if(name==='VVV177E-core')assert.ok(pageCount<=2,'Core sheet has a third page containing only trailing instructions');
       files.push({file:name+'.pdf',bytes:bytes.length,pages:pageCount});
     };
     // Voluntary support reflections must never be handed to staff, including via direct route or file.
@@ -462,7 +461,11 @@ async function run(){
     await page.screenshot({path:path.join(output,'studium-mobile.png'),fullPage:true});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Mobile horizontal overflow');
     assert.deepEqual(failures,[],'Uncaught browser errors');
-    await fs.writeFile(path.join(output,'result.json'),JSON.stringify({status:'PASS',files,profiles:choices.map(x=>x.value),placementSteps,limitations:'PDF visual review and real server authorization remain separate.'},null,2));
+    // Do not skip placement and remaining PDF generation just because the print layout regressed.
+    const continuousCore=files.find(f=>f.file==='VVV177E-core.pdf');
+    const layoutOk=Boolean(continuousCore&&continuousCore.pages<=2);
+    await fs.writeFile(path.join(output,'result.json'),JSON.stringify({status:layoutOk?'PASS':'FAIL',files,profiles:choices.map(x=>x.value),placementSteps,limitations:'PDF visual review and real server authorization remain separate.'},null,2));
+    assert.ok(layoutOk,'Core sheet has more than two pages; inspect trailing instructions');
     console.log('PASS: six routes, 24 browser PDFs (full blank, filled, core, appendix), profile menu, placement role transitions, mobile, basic routes. Review PDFs visually.');
   }finally{await browser.close();}
 }
