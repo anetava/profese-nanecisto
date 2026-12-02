@@ -31,7 +31,7 @@ async function run(){
     await context.route('**/*',route=>route.request().url().startsWith(origin+'/')?route.continue():route.abort());
     context.on('page',p=>p.on('pageerror',err=>failures.push(err.message)));
     const page=await context.newPage();
-    const go=async hash=>{await page.goto(origin+app+'?demo=1&profil=student/alex#'+hash);await page.locator('#content').waitFor();assert.equal(await page.locator('#mode').inputValue(),'student/alex')};
+    const go=async hash=>{await page.goto(origin+app+'?demo=1&entry=preview&profil=student/alex#'+hash);await page.locator('#content').waitFor();assert.equal(await page.locator('#mode').inputValue(),'student/alex')};
     const savePDF=async(p,name)=>{
       const dest=path.join(output,name+'.pdf');
       const bytes=await p.pdf({path:dest,format:'A4',printBackground:true,preferCSSPageSize:true,displayHeaderFooter:false});
@@ -88,6 +88,13 @@ async function run(){
     console.log('PASS: voluntary support reflections are private, persisted, and blocked from staff and file transfer.');
     // Student landing: real clicks, not string-only link assertions.
     await page.goto(origin+app+'?demo=1&profil=student/alex');
+    await page.locator('#content').waitFor();
+    assert.equal(await page.locator('#shell.student-entry').count(),0,'Unapproved photo preview enabled by default');
+    assert.equal(await page.locator('#main-navigation a[href="#start"]').count(),0);
+    await page.goto(origin+app+'?entry=preview&profil=student/alex#start');
+    await page.locator('#content').waitFor();
+    assert.equal(await page.locator('#shell.student-entry').count(),0,'Preview escaped fictional demo');
+    await page.goto(origin+app+'?demo=1&entry=preview&profil=student/alex');
     await page.locator('#shell.student-entry .entry-page').waitFor();
     assert.equal(await page.locator('.entry-tile').count(),8);
     assert.equal(await page.locator('.entry-ref').count(),6);
