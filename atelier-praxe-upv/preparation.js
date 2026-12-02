@@ -47,8 +47,8 @@ window.PREP = (() => {
     };
     const note=s.status==='returned'&&s.comment?'<p><b>Poznámka z IVP</b><br>'+escape(s.comment)+'</p>':'';
     const reply=(Array.isArray(s.schoolReplies)?s.schoolReplies:[]).at(-1);
-    const showReply=reply?.note && (s.status==='confirmed'||s.status==='exhausted'||(s.declined.length&&s.status==='coordinator'));
-    const message=showReply?'<p><b>Vzkaz školy · '+escape(titleOf(reply.schoolId))+'</b><br>'+escape(reply.note)+'</p>':'';
+    const showReply=reply && (s.status==='confirmed'||s.status==='exhausted'||s.declined.includes(reply.schoolId));
+    const message=showReply?'<p><b>Poslední odpověď školy · '+escape(titleOf(reply.schoolId))+'</b><br>'+escape(reply.decision==='accept'?'Student přijat.':'Škola nemá volné místo.')+(reply.note?'<br>'+escape(reply.note):'')+'</p>':'';
     const selection=s.primary?'<p>První volba · '+escape(titleOf(s.primary))+(s.backup?'<br>Náhradní volba · '+escape(titleOf(s.backup)):'')+'</p>':'';
     return '<article class="panel"><span class="tag">'+escape(labels[s.status])+'</span><h2>'+escape(s.status==='confirmed'?titleOf(s.current):'Moje škola')+'</h2><p>'+escape(description[s.status])+'</p>'+selection+(s.status==='confirmed'?'<p><b>Cvičný učitel v ukázce</b><br>'+escape(mentorName(s.current))+'</p>':'')+(s.focus?'<p><b>Zaměření praxe</b><br>'+escape(s.focus)+'</p>':'')+note+message+'</article>';
   }
@@ -71,8 +71,14 @@ window.PREP = (() => {
     const alternate=[s.primary,s.backup].some(id=>school(id)&&!declined.includes(id));
     return {...s,status:alternate?'coordinator':'exhausted',current:'',declined,schoolReplies:[...replies,reply],history};
   }
-  function render(value,role='student'){
+  function render(value,role='student',mentorSchool=''){
     const s=state(value);
+    // A teacher receives only the confirmed placement for their own model school.
+    // The full request history and other school choices belong to student and IVP.
+    if(role==='mentor'){
+      if(s.status!=='confirmed'||s.current!==mentorSchool||!school(mentorSchool))return '<p class="notice">Pro tento profil není potvrzená praxe.</p>';
+      return '<article class="panel"><span class="tag">Škola potvrzena</span><h2>'+escape(titleOf(s.current))+'</h2><p><b>Cvičný učitel v ukázce</b><br>'+escape(mentorName(s.current))+'</p>'+(s.focus?'<p><b>Zaměření praxe</b><br>'+escape(s.focus)+'</p>':'')+'<small class="muted">Modelové pracoviště · nejde o skutečné přidělení.</small></article>';
+    }
     const editing=role==='student'&&['draft','returned','exhausted'].includes(s.status);
     const log=s.history.length?'<details class="panel"><summary>Průběh žádosti</summary><ol>'+s.history.map(row=>'<li>'+escape(row)+'</li>').join('')+'</ol></details>':'';
     return '<div class="stack" data-preparation>'+((!editing||s.status!=='draft')?summary(s):'')+(editing?preference(s):'')+(role==='ivp'?coordinator(s):'')+
