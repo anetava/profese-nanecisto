@@ -6,6 +6,8 @@
   const people = window.IVP_ROSTER?.people || [{id:'alex',name:'Alex',stage:'group'},{id:'ema',name:'Ema',stage:'micro'},{id:'sam',name:'Sam',stage:'continuous'}];
   const KEY = window.IVP_PRESENTATION ? IVP_PRESENTATION_TOOLS.key : window.IVP_ROSTER ? 'atelier-praxe-upv.live.v1' : 'atelier-praxe-upv.demo.v1';
   const root = document.getElementById('shell');
+  // Preview remains fictional and opt-in until the final photo set is approved.
+  const studentEntryPreview=Boolean(window.IVP_PRESENTATION&&new URLSearchParams(location.search).get('entry')==='preview');
   const e = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const link = (route,label,cls='secondary') => '<a class="'+cls+'" href="#'+encodeURI(route)+'">'+e(label)+'</a>';
   const fieldExamples = {
@@ -96,7 +98,7 @@
     try{db=hydrate(JSON.parse(event.newValue));stored=event.newValue;render();}catch{}
   });
   function navigate(page){if(location.hash.slice(1)===page)render();else location.hash=page}
-  function route(){return location.hash.slice(1)||IVP_STUDENT_ENTRY.defaultPage(role,window.IVP_PRESENTATION,window.IVP_ROSTER)}
+  function route(){return location.hash.slice(1)||(studentEntryPreview?IVP_STUDENT_ENTRY.defaultPage(role,window.IVP_PRESENTATION,window.IVP_ROSTER):window.IVP_PRESENTATION?'studium':window.IVP_ROSTER?'umisteni':'start')}
   function statusName(s){return PRACTICE.statusLabel(s)}
   const catalog=[
     ['ivp','Praxe IVP','Studium','Chystám se na praxi','Škola, termíny, záznamy a společný rozbor s učitelem.','phase-2.webp?v=atelier-foto1'],
@@ -274,17 +276,17 @@
       if(owners.length===1)rememberStudent(owners[0].id);else recordUnavailable=true;
     }
     const baseModule=parts[0]==='praxe'?mod(parts[1]):null,m=baseModule&&window.IVP_ROSTER?{...baseModule,schoolOptions:[...new Set((current().placements||[]).filter(r=>r.moduleId===baseModule.id).map(r=>r.school).filter(Boolean))]}:baseModule,refPage=parts[0]==='reflexe';
-    const liveNav=role==='ivp'?[['umisteni','Přehled studentů'],['studium','Bloky praxí'],['podklady','Podklady k rozboru'],['materialy','Dokumenty'],['start','Všechny moduly']]:[['start','Úvod'],['umisteni','Moje praxe'],['studium','Studijní cesta'],['plan','Můj plán'],['reflexe','Moje reflexe'],['skills','Moje kompetence'],['portfolio','Portfolio'],['materialy','Dokumenty']];
+    const liveNav=role==='ivp'?[['umisteni','Přehled studentů'],['studium','Bloky praxí'],['podklady','Podklady k rozboru'],['materialy','Dokumenty'],['start','Všechny moduly']]:[['umisteni','Moje praxe'],['studium','Studijní cesta'],['plan','Můj plán'],['reflexe','Moje reflexe'],['skills','Moje kompetence'],['portfolio','Portfolio'],['materialy','Dokumenty']];
     const demoNav=role==='student'?[['start','Všechny moduly'],['ivp','Moje praxe'],['plan','Můj plán'],['skills','Moje kompetence'],['portfolio','Portfolio']]:role==='ivp'?[['ivp','Přehled studentů'],['studium','Bloky praxí'],['podklady','Podklady k rozboru'],['materialy','Dokumenty'],['start','Všechny moduly'],['umisteni','Import studentů']]:navItems;
-    const presentationNav=role==='student'?[['start','Úvod'],['ivp','Moje praxe'],['studium','Studijní cesta'],['skola','Moje škola'],['plan','Můj plán'],['reflexe','Moje reflexe'],['skills','Moje kompetence'],['portfolio','Portfolio'],['materialy','Dokumenty'],['podpora','Podpora']]:role==='ivp'?[['ivp','Koordinace praxí'],['skola','Žádosti a přijetí'],['studium','Bloky praxí'],['podklady','Podklady k rozboru'],['materialy','Dokumenty']]:special?[['ivp',role==='method'?'Přehled metodika':'Žádosti naší školy'],['materialy','Dokumenty'],['sources','Metodiky']]:[['ivp','Práce k rozboru'],['skola','Přijetí na školu'],['materialy','Dokumenty'],['sources','Metodiky']];
+    const presentationNav=role==='student'?[...(studentEntryPreview?[['start','Úvod']]:[]),['ivp','Moje praxe'],['studium','Studijní cesta'],['skola','Moje škola'],['plan','Můj plán'],['reflexe','Moje reflexe'],['skills','Moje kompetence'],['portfolio','Portfolio'],['materialy','Dokumenty'],['podpora','Podpora']]:role==='ivp'?[['ivp','Koordinace praxí'],['skola','Žádosti a přijetí'],['studium','Bloky praxí'],['podklady','Podklady k rozboru'],['materialy','Dokumenty']]:special?[['ivp',role==='method'?'Přehled metodika':'Žádosti naší školy'],['materialy','Dokumenty'],['sources','Metodiky']]:[['ivp','Práce k rozboru'],['skola','Přijetí na školu'],['materialy','Dokumenty'],['sources','Metodiky']];
     const nav=window.IVP_PRESENTATION?presentationNav:window.IVP_ROSTER?liveNav:special?[['ivp',role==='method'?'Přehled metodika':'Přehled školy'],['adaptio','Adaptio'],['materialy','Dokumenty'],['sources','Metodiky']]:demoNav;
     let active=parts[0]==='reflexe'?(role==='ivp'&&window.IVP_ROSTER?'podklady':'reflexe'):parts[0]==='materialy'?'materialy':nav.some(([id])=>id===page)?page:(window.IVP_ROSTER&&['praxe','zadani','skills','druhy-pokus'].includes(parts[0])?'studium':special||!['materialy','sources'].includes(page)?'ivp':'');
     if(window.IVP_ROSTER&&role==='ivp'&&(page==='portfolio'||(parts[0]==='praxe'&&parts[2]==='zaznam')))active='podklady';
-    const isStudentEntry=page==='start'&&role==='student';
+    const isStudentEntry=page==='start'&&role==='student'&&studentEntryPreview;
     root.classList.toggle('student-entry',isStudentEntry);
     let content;
     if(isStudentEntry)content=IVP_STUDENT_ENTRY.render({practice:window.IVP_ROSTER&&!window.IVP_PRESENTATION?'umisteni':'ivp'});
-    else if(role==='student'&&page==='podpora')content=presentationSupport();
+    else if(window.IVP_PRESENTATION&&role==='student'&&page==='podpora')content=presentationSupport();
     else if(page==='umisteni'||(page==='skola'&&window.IVP_ROSTER)) content=window.IVP_ROSTER?IVP_LOCAL.render(allowedPeople(),db,role):IVP_IMPORT.render();
     else if(page==='podklady'&&role==='ivp')content=REVIEW.render({people:allowedPeople(),db,evidence:id=>practiceEvidence(id,true)});
     else if(parts[0]==='arch'&&!special)content=SHEETS.render(parts[1],current(),role,sheetPractice);
@@ -322,7 +324,7 @@
     if(page==='umisteni'||(page==='skola'&&window.IVP_ROSTER)){if(window.IVP_ROSTER)IVP_LOCAL.bind(root,db,role,persist,render,toast,id=>{useProfile('student/'+id);try{sessionStorage.setItem(KEY+'.view','student/'+id)}catch{}navigate('umisteni');},allowedPeople(),()=>{useProfile('ivp');try{sessionStorage.setItem(KEY+'.view','ivp')}catch{}navigate('umisteni');});else IVP_IMPORT.bind(root);}
     if(window.IVP_ROSTER && role==='student' && page!=='umisteni' && page!=='skola'){const bar=document.createElement('div');bar.className='lc-preview-bar';bar.innerHTML='<span>Pracovní náhled studenta</span><button type="button">← Zpět ke koordinaci</button>';root.querySelector('#content').prepend(bar);bar.querySelector('button').onclick=()=>{useProfile('ivp');try{sessionStorage.setItem(KEY+'.view','ivp')}catch{}navigate('umisteni');};}
     root.querySelectorAll('[data-guide-check]').forEach(box=>{box.onchange=()=>{const block=box.dataset.guideCheck,index=Number(box.dataset.guideStep);const before=structuredClone(current().guideChecks||{});current().guideChecks||={};const values=new Set(current().guideChecks[block]||[]);if(box.checked)values.add(index);else values.delete(index);current().guideChecks[block]=[...values];if(!persist()){current().guideChecks=before;box.checked=!box.checked;}else toast('Osobní postup uložen.');};});
-    document.querySelector('#mode').onchange=ev=>{useProfile(ev.target.value);const url=new URL(location.href);url.searchParams.delete('profil');history.replaceState(null,'',url);try{sessionStorage.setItem(KEY+'.view',ev.target.value)}catch{} search='';statusFilter='all';navigate(window.IVP_ROSTER&&!window.IVP_PRESENTATION?'umisteni':role==='student'?'start':'ivp')};
+    document.querySelector('#mode').onchange=ev=>{useProfile(ev.target.value);const url=new URL(location.href);url.searchParams.delete('profil');history.replaceState(null,'',url);try{sessionStorage.setItem(KEY+'.view',ev.target.value)}catch{} search='';statusFilter='all';navigate(window.IVP_PRESENTATION?(role==='student'?(studentEntryPreview?'start':'studium'):'ivp'):window.IVP_ROSTER?'umisteni':role==='student'?'start':'ivp')};
     root.querySelector('[data-block-docs]')?.addEventListener('click',()=>{
       const panel=root.querySelector('[aria-label="Dokumenty k bloku"]');
       if(!panel)return;
