@@ -39,7 +39,11 @@ async function run(){
       const bytes=await p.pdf({path:dest,format:'A4',printBackground:true,preferCSSPageSize:true,displayHeaderFooter:false});
       assert.equal(bytes.subarray(0,5).toString(),'%PDF-');
       assert.ok(bytes.length>1000,'Suspiciously short PDF: '+name);
-      files.push({file:name+'.pdf',bytes:bytes.length});
+      // Chromium emits uncompressed page dictionary markers; this is a fixture-specific regression check.
+      const pageCount=(bytes.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length;
+      assert.ok(pageCount>0,'Missing Chromium page dictionaries: '+name);
+      if(name==='VVV177E-core')assert.ok(pageCount<=2,'Core sheet has a third page containing only trailing instructions');
+      files.push({file:name+'.pdf',bytes:bytes.length,pages:pageCount});
     };
     // Voluntary support reflections must never be handed to staff, including via direct route or file.
     const voluntary=['nacvik','adaptio','ss','kurzy'];
