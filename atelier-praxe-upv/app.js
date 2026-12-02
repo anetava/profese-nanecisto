@@ -139,7 +139,7 @@
     if(!options.length)return section('Praxe IVP','Přijetí na cvičnou školu','Pro tento profil zatím není k dispozici předaná žádost.')+link('ivp','Zpět na přehled');
     if(!options.some(p=>p.id===who))who=options[0].id;
     const choices=role==='student'?'':'<label class="student-select">Studující <select id="school-user">'+options.map(p=>'<option value="'+p.id+'" '+(p.id===who?'selected':'')+'>'+e(p.name)+'</option>').join('')+'</select></label>';
-    return section('Praxe IVP · '+person().name,role==='student'?'Moje cvičná škola':'Přijetí na cvičnou školu')+choices+'<div id="prep-space">'+PREP.render(current().prep||{},role)+'</div>';
+    return section('Praxe IVP · '+person().name,role==='student'?'Moje cvičná škola':'Přijetí na cvičnou školu')+choices+'<div id="prep-space">'+PREP.render(current().prep||{},role,mentorSchool)+'</div>';
   }
   function practiceTool(page,scenarioMatch){
     const tool=page==='nacvik'||page==='adaptio'?ATools:WORK;
