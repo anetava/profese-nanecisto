@@ -239,6 +239,8 @@ async function run(){
       await form.locator('details.sheet-downloads summary').click();
       const optionalMarker='Fiktivní nepovinná zkušenost '+code;
       await form.evaluate((f,marker)=>{f.querySelector('[name="fAct_1.1"]').checked=true;f.querySelector('[name="fActText_1.1"]').value=marker;},optionalMarker);
+      const analyticalCount=await form.locator('textarea').evaluateAll(nodes=>nodes.filter(el=>el.name.startsWith('fObs')||Array.from(el.parentElement.querySelectorAll('.sheet-help')).some(h=>h.textContent==='Vlastní odpověď pro rozbor')).length);
+      assert.ok(analyticalCount>0,'Missing analytical questions '+code);
       let completeCore=null,completeAppendix=null;
       for(const mode of ['blank','filled','core','appendix']){
         const blank=mode!=='filled';
@@ -268,6 +270,19 @@ async function run(){
             await popup.emulateMedia({media:'print'});
             const rules=await popup.locator('.long-answer').evaluateAll(nodes=>nodes.map(el=>({bg:getComputedStyle(el).backgroundImage,line:getComputedStyle(el,'::after').borderTopStyle})));
             assert.ok(rules.length>0&&rules.every(rule=>rule.bg==='none'&&rule.line==='solid'),'Blank writing rules must not use gradients '+code);
+          }
+          const analytical=await popup.locator('.analytical-answer').evaluateAll(nodes=>nodes.map(el=>({
+            minHeight:parseFloat(getComputedStyle(el).minHeight),
+            height:el.getBoundingClientRect().height,
+            middle:getComputedStyle(el,'::before').borderTopStyle,
+            upper:getComputedStyle(el,'::after').borderTopStyle,
+            lower:getComputedStyle(el,'::after').borderBottomStyle
+          })));
+          assert.equal(analytical.length,mode==='blank'||mode==='core'?analyticalCount:0,'Analytical handwriting fields '+code+' '+mode);
+          assert.ok(analytical.every(a=>a.minHeight>=74&&a.height>=74&&a.middle==='solid'&&a.upper==='solid'&&a.lower==='solid'),'Analytical answers need four writing lines '+code);
+          if(blank){
+            const groups=await popup.locator('fieldset.sheet-question').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).breakInside));
+            assert.ok(groups.every(v=>v==='avoid'),'Keep choice groups together when they fit '+code);
           }
           const tables=await popup.locator('.sheet-table table').evaluateAll(nodes=>nodes.map(table=>({
             header:table.tHead?.rows.length||0,
