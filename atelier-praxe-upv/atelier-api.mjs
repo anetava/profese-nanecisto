@@ -27,6 +27,10 @@ export function createAtelierApi({getSession,origin=globalThis.location?.origin,
  async function request(path,{body,binary=false}={}){
   const payload=body===undefined?undefined:JSON.stringify(body);const s=await session();if(closed)throw new AtelierApiError('session_changed');let res;
   try{res=await fetchImpl(origin+path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+s.token,...(body===undefined?{}:{'Content-Type':'application/json'})},body:payload,signal:aborter.signal,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});}catch{await session();throw new AtelierApiError('network');}
+  // A server-side authentication rejection invalidates the entire bound client,
+  // even if the local provider still offers a cached token. Never retry a write.
+  if(closed)throw new AtelierApiError('session_changed');
+  if(res.status===401){close();throw new AtelierApiError('unauthenticated',401);}
   await session();
   if(!res.ok){let v;try{v=await res.json()}catch{}await session();throw new AtelierApiError(errors.has(v?.error)?v.error:'request_failed',res.status);}
   const type=(res.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();let value;
