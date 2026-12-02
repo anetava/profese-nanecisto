@@ -39,7 +39,10 @@ async function run(){
       const bytes=await p.pdf({path:dest,format:'A4',printBackground:true,preferCSSPageSize:true,displayHeaderFooter:false});
       assert.equal(bytes.subarray(0,5).toString(),'%PDF-');
       assert.ok(bytes.length>1000,'Suspiciously short PDF: '+name);
-      files.push({file:name+'.pdf',bytes:bytes.length});
+      // Chromium emits uncompressed page dictionary markers; this is a fixture-specific regression check.
+      const pageCount=(bytes.toString('latin1').match(/\/Type\s*\/Page\b/g)||[]).length;
+      assert.ok(pageCount>0,'Missing Chromium page dictionaries: '+name);
+      files.push({file:name+'.pdf',bytes:bytes.length,pages:pageCount});
     };
     // Voluntary support reflections must never be handed to staff, including via direct route or file.
     const voluntary=['nacvik','adaptio','ss','kurzy'];
@@ -239,6 +242,8 @@ async function run(){
       await form.locator('details.sheet-downloads summary').click();
       const optionalMarker='Fiktivní nepovinná zkušenost '+code;
       await form.evaluate((f,marker)=>{f.querySelector('[name="fAct_1.1"]').checked=true;f.querySelector('[name="fActText_1.1"]').value=marker;},optionalMarker);
+      const analyticalCount=await form.locator('textarea').evaluateAll(nodes=>nodes.filter(el=>el.name.startsWith('fObs')||Array.from(el.parentElement.querySelectorAll('.sheet-help')).some(h=>h.textContent==='Vlastní odpověď pro rozbor')).length);
+      assert.ok(analyticalCount>0,'Missing analytical questions '+code);
       let completeCore=null,completeAppendix=null;
       for(const mode of ['blank','filled','core','appendix']){
         const blank=mode!=='filled';
@@ -268,6 +273,19 @@ async function run(){
             await popup.emulateMedia({media:'print'});
             const rules=await popup.locator('.long-answer').evaluateAll(nodes=>nodes.map(el=>({bg:getComputedStyle(el).backgroundImage,line:getComputedStyle(el,'::after').borderTopStyle})));
             assert.ok(rules.length>0&&rules.every(rule=>rule.bg==='none'&&rule.line==='solid'),'Blank writing rules must not use gradients '+code);
+          }
+          const analytical=await popup.locator('.analytical-answer').evaluateAll(nodes=>nodes.map(el=>({
+            minHeight:parseFloat(getComputedStyle(el).minHeight),
+            height:el.getBoundingClientRect().height,
+            middle:getComputedStyle(el,'::before').borderTopStyle,
+            upper:getComputedStyle(el,'::after').borderTopStyle,
+            lower:getComputedStyle(el,'::after').borderBottomStyle
+          })));
+          assert.equal(analytical.length,mode==='blank'||mode==='core'?analyticalCount:0,'Analytical handwriting fields '+code+' '+mode);
+          assert.ok(analytical.every(a=>a.minHeight>=74&&a.height>=74&&a.middle==='solid'&&a.upper==='solid'&&a.lower==='solid'),'Analytical answers need four writing lines '+code);
+          if(blank){
+            const groups=await popup.locator('fieldset.sheet-question').evaluateAll(nodes=>nodes.map(el=>getComputedStyle(el).breakInside));
+            assert.ok(groups.every(v=>v==='avoid'),'Keep choice groups together when they fit '+code);
           }
           const tables=await popup.locator('.sheet-table table').evaluateAll(nodes=>nodes.map(table=>({
             header:table.tHead?.rows.length||0,
@@ -443,7 +461,11 @@ async function run(){
     await page.screenshot({path:path.join(output,'studium-mobile.png'),fullPage:true});
     assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),'Mobile horizontal overflow');
     assert.deepEqual(failures,[],'Uncaught browser errors');
-    await fs.writeFile(path.join(output,'result.json'),JSON.stringify({status:'PASS',files,profiles:choices.map(x=>x.value),placementSteps,limitations:'PDF visual review and real server authorization remain separate.'},null,2));
+    // Do not skip placement and remaining PDF generation just because the print layout regressed.
+    const continuousCore=files.find(f=>f.file==='VVV177E-core.pdf');
+    const layoutOk=Boolean(continuousCore&&continuousCore.pages<=2);
+    await fs.writeFile(path.join(output,'result.json'),JSON.stringify({status:layoutOk?'PASS':'FAIL',files,profiles:choices.map(x=>x.value),placementSteps,limitations:'PDF visual review and real server authorization remain separate.'},null,2));
+    assert.ok(layoutOk,'Core sheet has more than two pages; inspect trailing instructions');
     console.log('PASS: six routes, 24 browser PDFs (full blank, filled, core, appendix), profile menu, placement role transitions, mobile, basic routes. Review PDFs visually.');
   }finally{await browser.close();}
 }
