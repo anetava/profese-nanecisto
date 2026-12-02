@@ -10,32 +10,34 @@ const errors=new Set(['unauthenticated','forbidden','invalid','conflict','state'
 const types=new Set(['application/pdf','image/jpeg','image/png']);
 export function createAtelierApi({getSession,origin=globalThis.location?.origin,fetchImpl=globalThis.fetch}={}){
  if(typeof getSession!=='function'||typeof fetchImpl!=='function')bad();
- const u=new URL(origin);if(u.origin!==origin||u.username||u.password||!(u.protocol==='https:'||(!globalThis.location&&u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname))))bad();
+ let u;try{u=new URL(origin)}catch{bad();}if(u.origin!==origin||u.username||u.password||!(u.protocol==='https:'||(!globalThis.location&&u.protocol==='http:'&&['127.0.0.1','localhost'].includes(u.hostname))))bad();
  // The existing GitHub Pages site is a public demonstration, even without ?demo=1.
  if(globalThis.location&&(origin!==globalThis.location.origin||new URL(globalThis.location.href).searchParams.get('demo')==='1'||/(^|\.)github\.io$/i.test(u.hostname)))bad();
  let boundKey=null,closed=false;
+ const aborter=new AbortController();
+ function close(){if(!closed){closed=true;aborter.abort();}}
  async function session(){
   if(closed)throw new AtelierApiError('session_changed');
-  const s=await getSession();
+  let s;try{s=await getSession();}catch{if(closed)throw new AtelierApiError('session_changed');if(boundKey!==null)close();throw new AtelierApiError('unauthenticated',401);}
   if(closed)throw new AtelierApiError('session_changed');
-  if(!s||typeof s.sessionKey!=='string'||!s.sessionKey||typeof s.token!=='string'||!/^\S+$/.test(s.token)||s.token.length>16000){if(boundKey!==null)closed=true;throw new AtelierApiError('unauthenticated',401);}
+  if(!s||typeof s.sessionKey!=='string'||!s.sessionKey||typeof s.token!=='string'||!/^\S+$/.test(s.token)||s.token.length>16000){if(boundKey!==null)close();throw new AtelierApiError('unauthenticated',401);}
   if(boundKey===null)boundKey=s.sessionKey;
-  if(s.sessionKey!==boundKey){closed=true;throw new AtelierApiError('session_changed');}return s;
+  if(s.sessionKey!==boundKey){close();throw new AtelierApiError('session_changed');}return s;
  }
  async function request(path,{body,binary=false}={}){
-  const payload=body===undefined?undefined:JSON.stringify(body);const s=await session();let res;
-  try{res=await fetchImpl(origin+path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+s.token,...(body===undefined?{}:{'Content-Type':'application/json'})},body:payload,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});}catch{await session();throw new AtelierApiError('network');}
+  const payload=body===undefined?undefined:JSON.stringify(body);const s=await session();if(closed)throw new AtelierApiError('session_changed');let res;
+  try{res=await fetchImpl(origin+path,{method:body===undefined?'GET':'POST',headers:{Authorization:'Bearer '+s.token,...(body===undefined?{}:{'Content-Type':'application/json'})},body:payload,signal:aborter.signal,credentials:'omit',cache:'no-store',redirect:'error',referrerPolicy:'no-referrer'});}catch{await session();throw new AtelierApiError('network');}
   await session();
   if(!res.ok){let v;try{v=await res.json()}catch{}await session();throw new AtelierApiError(errors.has(v?.error)?v.error:'request_failed',res.status);}
   const type=(res.headers.get('content-type')||'').split(';')[0].trim().toLowerCase();let value;
-  if(binary){if(!types.has(type))throw new AtelierApiError('invalid_response');value=await res.blob();}
-  else{if(type!=='application/json')throw new AtelierApiError('invalid_response');try{value=await res.json()}catch{throw new AtelierApiError('invalid_response');}}
+  if(binary){if(!types.has(type))throw new AtelierApiError('invalid_response');try{value=await res.blob();}catch{await session();throw new AtelierApiError('invalid_response');}}
+  else{if(type!=='application/json')throw new AtelierApiError('invalid_response');try{value=await res.json()}catch{await session();throw new AtelierApiError('invalid_response');}}
   await session();return value;
  }
  const query=(input,allowed)=>{fields(input,allowed);const p=new URLSearchParams();for(const [k,v] of Object.entries(input)){if(k==='limit'){if(!Number.isSafeInteger(v)||v<1||v>50)bad();}else if(k==='after'&&v==='')continue;else ident(v);p.set(k,String(v));}return p.size?'?'+p:''};
  const placement=id=>'/api/placements/'+ident(id),document=id=>'/api/documents/'+ident(id);
  return Object.freeze({
-  close(){closed=true;},
+  close,
   listPlacements(q={}){return request('/api/placements'+query(q,['after','limit']));},
   getPlacement(id){return request(placement(id));},
   createPlacement(practiceId){return request('/api/placements',{body:{practiceId:ident(practiceId)}});},
