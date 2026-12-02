@@ -80,6 +80,66 @@ async function run(){
     await page.locator('#mode').selectOption('student/alex');
     await page.locator('#shell.student-entry .entry-page').waitFor();
     console.log('PASS: student landing default, photo loading, six practice clicks, six reflection clicks, mobile and staff isolation.');
+    // Independent reflections: verify real saved content, not just route availability.
+    // The local demo uses synthetic markers only, with each practice isolated.
+    const reflectionIds=['ivp','group','guided','micro','continuous','reflection'];
+    const reflectionFields=['observation','meaning','next'];
+    const reflectionMarker=(id,field)=>'FIKTIVNI-REFLEXE-'+id+'-'+field;
+    const savedReflectionIds={};
+    const fillOwn=async(form,field,value)=>{
+      const pick=form.locator('[data-pick-field]').filter({has:form.locator('input[data-pick-value][name="'+field+'"]')});
+      const details=pick.locator('details.pick-own');
+      if(await details.getAttribute('open')===null)await details.locator('summary').click();
+      await pick.locator('[data-pick-own]').fill(value);
+    };
+    for(const id of reflectionIds){
+      await go('reflexe/nova/'+id);
+      const widget=page.locator('[data-rf-widget="block"][data-block="'+id+'"]');
+      const form=widget.locator('.rf-new [data-rf-compose]');
+      await form.waitFor();
+      for(const field of reflectionFields)await fillOwn(form,field,reflectionMarker(id,field));
+      await form.locator('button[value=draft]').click();
+      const saved=widget.locator('[data-rf-card]').filter({has:page.locator('[data-rf-compose] input[name=observation][value="'+reflectionMarker(id,'observation')+'"]')});
+      await saved.waitFor();
+      savedReflectionIds[id]=await saved.getAttribute('data-rf-card');
+      assert.ok(savedReflectionIds[id],'Missing saved reflection '+id);
+    }
+    assert.equal(new Set(Object.values(savedReflectionIds)).size,6,'Reflections share a record identity');
+    // Reload each block; confirm only its own record and all three saved responses.
+    for(const id of reflectionIds){
+      await go('reflexe/nova/'+id);
+      const widget=page.locator('[data-rf-widget="block"][data-block="'+id+'"]');
+      const saved=widget.locator('[data-rf-card="'+savedReflectionIds[id]+'"]');
+      await saved.waitFor();
+      for(const field of reflectionFields)assert.equal(await saved.locator('input[name="'+field+'"]').inputValue(),reflectionMarker(id,field));
+      for(const other of reflectionIds.filter(x=>x!==id))assert.equal(await widget.locator('[data-rf-card="'+savedReflectionIds[other]+'"]').count(),0,'Cross-block reflection '+other+' in '+id);
+    }
+    const reflectionRole=async(profile)=>{
+      await page.goto(origin+app+'?demo=1&profil='+profile+'#reflexe');
+      await page.locator('[data-rf-widget="queue"]').waitFor();
+      assert.equal(await page.locator('#mode').inputValue(),profile);
+    };
+    await reflectionRole('ivp');
+    for(const id of reflectionIds)assert.equal(await page.locator('[data-rf-card="'+savedReflectionIds[id]+'"]').count(),0,'Coordinator can see private draft '+id);
+    await reflectionRole('student/ema');
+    for(const id of reflectionIds)assert.equal(await page.locator('[data-rf-card="'+savedReflectionIds[id]+'"]').count(),0,'Other student can see private draft '+id);
+    // Submit each existing draft independently. Coordinator must receive only the submitted version.
+    for(const id of reflectionIds){
+      await go('reflexe/nova/'+id);
+      const saved=page.locator('[data-rf-card="'+savedReflectionIds[id]+'"]');
+      await saved.locator('summary').first().click();
+      await saved.locator('button[value=submit]').click();
+      await saved.locator('.rf-submitted').waitFor();
+    }
+    await reflectionRole('ivp');
+    for(const id of reflectionIds){
+      const saved=page.locator('[data-rf-card="'+savedReflectionIds[id]+'"]');
+      await saved.waitFor();
+      for(const field of reflectionFields)assert.ok((await saved.textContent()).includes(reflectionMarker(id,field)),'Missing submitted answer '+id+' '+field);
+    }
+    await reflectionRole('student/ema');
+    for(const id of reflectionIds)assert.equal(await page.locator('[data-rf-card="'+savedReflectionIds[id]+'"]').count(),0,'Other student can see submitted reflection '+id);
+    console.log('PASS: six separate reflection records, reload persistence, private drafts, independent submission and other-student isolation.');
     await go('studium');
     // Fake sentinel representing a pre-existing local working store; never real data.
     const isolation=await page.evaluate(()=>{
