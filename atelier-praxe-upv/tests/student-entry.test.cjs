@@ -18,10 +18,11 @@ for(const demo of [false,true])for(const roster of [false,true]){
 }
 assert.ok(entry.render({practice:'umisteni'}).includes('href="#umisteni">Moje pedagogická praxe'));
 const app=src('app.js'),index=src('index.html');
-assert.ok(app.includes("const presentationNav=role==='student'?[['start','Úvod']"));
+assert.ok(app.includes("studentEntryPreview?[['start','Úvod']]:[]"));
+assert.ok(app.includes("window.IVP_PRESENTATION&&new URLSearchParams(location.search).get('entry')==='preview'"));
 assert.ok(app.includes("page==='start'&&role==='student'"));
 assert.ok(app.includes("root.classList.toggle('student-entry',isStudentEntry)"));
-assert.ok(app.includes('location.hash.slice(1)||IVP_STUDENT_ENTRY.defaultPage'));
+assert.ok(app.includes('location.hash.slice(1)||(studentEntryPreview?IVP_STUDENT_ENTRY.defaultPage'));
 assert.ok(index.indexOf('student-entry.js')<index.indexOf('app.js'));
 assert.ok(index.includes('student-entry.css'));
 assert.ok(app.includes('BLOCKS.docs(id,role)+IVPREF.block(id,refContext())'));
