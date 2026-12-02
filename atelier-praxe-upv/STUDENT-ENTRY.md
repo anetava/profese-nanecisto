@@ -1,0 +1,13 @@
+# Student entry — 2026-12-02
+
+Approved visual direction: dynamic navy/gold student landing, sharp edges, photographic links, six practice blocks, individual reflection links and separate support. No change to practice content, permissions, storage or staff workspace. Existing photo assets are temporary; distinct file hashes do not prove distinct people. Final visual review and replacement by individual approved photos is pending. Portfolio uses a person-free graphic. The student landing is selected only at the default student route or #start; explicit deep links remain unchanged. The local demo is not production authentication.
+
+Acceptance: six practice links and six block-specific reflection links, navigation to study, documents, portfolio, KRAAU, school and support; all staff routes and original role workflow unchanged; responsive and keyboard accessible; test browser and role regressions before merge. Original methodological and production security audit remains open.
+
+## Review 2026-12-02
+
+Browser workflow 46811755510 passed at b0ba28fe: all six practice links and six block-specific reflection links, local fictional placement transitions, staff isolation, mobile viewport and twelve generated PDF files. This is not a visual PDF or production authorization sign-off. Source photos were inspected individually: the existing images are quiet scenes, not the approved action-led design; similarity of visible characters across the set prevents confirming unique casting. Do not mark final photography accepted. The revised branch adds a visible Úvod navigation item, correct current-page indication, quick-link click tests and preserves the coordinator's local roster preview landing (umisteni). Explicit student entry remains available via #start. The newest revision requires its own CI result before integration; no real records or production settings changed.
+
+2026-12-02 — sloučení bezpečnostní opravy soukromých dobrovolných reflexí z main (`976d118e`). Zachovány obě sady browser-acceptance testů, ochrana importu a soukromých záznamů, samostatné reflexe všech šesti bloků. Nové kombinované testy musí projít před integrací; fotografie stále čekají na finální vizuální schválení.
+
+2026-12-02 — společný běh 46853020060 na aad6100 prošel (browser job: success). Dokud není ověřeno jedinečné obsazení finálních fotografií, nový vstup je výhradně opt-in ve fiktivním demo režimu (`?demo=1&entry=preview&profil=student/alex`); stávající výchozí stránka ani navigace bez parametru se nemění. Rozšířený browser test kontroluje rovněž nezobrazení náhledu bez parametru a mimo demo. Nová revize vyžaduje vlastní CI před sloučením. Nejde o produkční přihlášení.
