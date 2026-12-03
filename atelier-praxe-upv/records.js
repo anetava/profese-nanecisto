@@ -151,8 +151,8 @@ window.PRACTICE = (() => {
         const r=records.find(v=>v.id===f.dataset.competencyReview);
         if(!r||!['submitted','confirmed'].includes(r.status))return;
         const competencyReview={};let invalid=false;
-        const eligible=COMPETENCY.links(r).filter(l=>['practice','reflection'].includes(l.kind));
-        for(const l of eligible){const verdict=f.querySelector('[data-competency-verdict="'+l.code+'"]')?.value;const note=f.querySelector('[data-competency-note="'+l.code+'"]')?.value.trim();if(!verdict)continue;if(!note){invalid=true;break;}competencyReview[l.code]={verdict,note,reviewerRole:callbacks.role,reviewedAt:new Date().toISOString(),evidenceSignature:COMPETENCY.signature(r,l)};}
+        const eligible=COMPETENCY.reviewable(r);
+        for(const l of eligible){const verdict=f.querySelector('[data-competency-verdict="'+l.code+'"]')?.value;const note=f.querySelector('[data-competency-note="'+l.code+'"]')?.value.trim();const indicatorId=f.querySelector('[data-competency-indicator="'+l.code+'"]')?.value;if(!verdict)continue;if(!note||!COMPETENCY.validIndicator(l.code,indicatorId)){invalid=true;break;}competencyReview[l.code]={verdict,note,indicatorId,reviewerRole:callbacks.role,reviewedAt:new Date().toISOString(),evidenceSignature:COMPETENCY.signature(r,l)};}
         if(invalid){const msg=f.querySelector('[data-rec-msg]');msg.hidden=false;msg.textContent='U každého posouzeného projevu doplňte konkrétní doklad a doporučení.';return;}
         save(records.map(v=>v.id===r.id?{...v,competencyReview}:v));return;
       }
