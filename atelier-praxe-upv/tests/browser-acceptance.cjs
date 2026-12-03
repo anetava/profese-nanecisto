@@ -8,6 +8,7 @@ const path=require('node:path');
 const http=require('node:http');
 // Keep the isolated transport regression tests in the same CI gate, before browser startup.
 require('node:child_process').execFileSync(process.execPath,['--test',path.join(__dirname,'atelier-api-session.test.mjs')],{stdio:'inherit'});
+require('node:child_process').execFileSync(process.execPath,['--test',path.join(__dirname,'kraau-evidence.test.cjs')],{stdio:'inherit'});
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'..','..');
 const output=path.resolve(process.argv[2]||'/tmp/atelier-audit');
@@ -301,6 +302,33 @@ async function run(){
         }finally{await popup.close();}
       }
     }
+    // Real student forms: arbitrary text must not produce evidence, before or after save/reload.
+    for(const [id,fields] of [['guided',[13,24,27,29,31,32]],['continuous',[10,13,14,18,19,21,23]]]){
+      await go('praxe/'+id);
+      const form=page.locator('[data-sheet-form]');
+      await form.waitFor();
+      const marker='FIKTIVNI-KRAAU-NEZMYSL-'+id;
+      await form.locator('[name=sheetTitle]').fill(marker);
+      for(const field of fields)await form.locator('textarea[name="f'+field+'"]').fill(field%2?'asdf':'Kočka objednala vlak na Měsíc a mrak vypil kávu.');
+      assert.equal(await page.locator('[data-sheet-progress] .skill-preview').count(),0,'Unreviewed nonsense shown as evidence '+id);
+      await form.getByRole('button',{name:'Uložit do portfolia',exact:true}).click();
+      const saved=page.locator('[data-sheet-list] button[data-saved-id]').filter({hasText:marker});
+      await saved.waitFor({state:'attached'});
+      const savedId=await saved.getAttribute('data-saved-id');
+      assert.ok(savedId);
+      await page.reload();
+      const list=page.locator('[data-sheet-list]');
+      if(await list.getAttribute('open')===null)await list.locator('summary').click();
+      await list.locator('[data-saved-id="'+savedId+'"]').click();
+      assert.equal(await page.locator('[data-sheet-progress] .skill-preview').count(),0,'Saved nonsense shown as evidence '+id);
+      await form.locator('details.sheet-downloads summary').click();
+      await form.locator('button[value=review]').click();
+      assert.match(await form.locator('[data-sheet-status]').innerText(),/Uloženo a připraveno k rozboru/);
+      assert.equal(await page.locator('[data-sheet-progress] .skill-preview').count(),0,'Submission alone creates evidence '+id);
+      await go('skills');
+      assert.equal(await page.locator('.kraau-map .evidence-item').filter({hasText:marker}).count(),0,'Nonsense entered KRAAU map '+id);
+    }
+    console.log('PASS: guided and continuous real form nonsense cannot enter evidence map, including save, reload and submission.');
     await go('materialy');
     assert.equal(await page.locator('[data-blank-practice]').count(),6);
     for(const hash of ['reflexe','skills','portfolio','podpora','skola']){

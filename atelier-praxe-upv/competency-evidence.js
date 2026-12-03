@@ -1,5 +1,5 @@
 'use strict';
-// Local evidence routing, not an automated assessment of a student's competence.
+// Candidate routing is not assessment. Only a reviewed, indicator-specific manifestation enters the evidence map.
 // Field names are the existing form's structured questions. No keyword scoring.
 window.COMPETENCY = (() => {
   const codes = ['1.1','1.2','2.1','2.2','2.3','2.4','2.5','3.1','3.2','3.3','4.1','4.2','4.3','5.1','5.2','6.1','6.2','6.3'];
@@ -12,7 +12,7 @@ window.COMPETENCY = (() => {
   const text = value => typeof value === 'string' ? value.trim() : '';
   const validCode = code => codes.includes(code);
   const fieldsOf = r => r.fields && typeof r.fields==='object' && !Array.isArray(r.fields) ? r.fields : {};
-  function links(record) {
+  function candidates(record) {
     const r=record||{}, fields=fieldsOf(r), out=new Map();
     const add=(code,sourceField,value,kind,reason)=>{
       const excerpt=text(value);
@@ -86,27 +86,36 @@ window.COMPETENCY = (() => {
     return [...out.values()];
   }
   function signature(record,link) {
-    const r=record||{}, actual=links(r).find(item=>item.code===link?.code);
+    const r=record||{}, actual=candidates(r).find(item=>item.code===link?.code);
     if(!actual)return '';
     // Change detector only, not authentication or a digital signature.
     const payload=JSON.stringify([r.id||'',r.moduleId||r.blockId||'',r.date||'',r.kind||'',r.title||r.topic||'',
       Object.entries(fieldsOf(r)).sort(([a],[b])=>a.localeCompare(b)),r.timeline||[],
-      r.observation||'',r.meaning||r.reflection||'',r.next||r.nextStep||'',r.sourceId||'',r.competencyEvidence||null,actual]);
+      r.observation||'',r.meaning||r.reflection||'',r.next||r.nextStep||'',r.sourceId||'',r.competencyEvidence||null,Object.entries(r.sheetValues||{}).sort(([a],[b])=>a.localeCompare(b)),actual]);
     let hash=2166136261;for(let i=0;i<payload.length;i++)hash=Math.imul(hash^payload.charCodeAt(i),16777619);
-    return 'evidence-v1-'+(hash>>>0).toString(16);
+    return 'evidence-v2-'+(hash>>>0).toString(16);
   }
   function state(record,link) {
-    const r=record||{}, actual=links(r).find(item=>item.code===link?.code);
+    const r=record||{}, actual=candidates(r).find(item=>item.code===link?.code);
     const kind=actual?.kind||'manual';
-    const base={key:kind,label:labels[kind],review:null};
+    const base={key:kind,label:'Neověřený návrh · '+labels[kind],review:null};
     const review=r.competencyReview?.[actual?.code];
     // A closed record, a checked checklist or a selected competence alone never confirms a performance.
     if(!actual || !['practice','reflection'].includes(kind) || r.status!=='confirmed' || !review ||
        !['demonstrated','partial','notyet'].includes(review.verdict) ||
-       !['mentor','ivp'].includes(review.reviewerRole) || !text(review.note) ||
+       !['mentor','ivp'].includes(review.reviewerRole) || !text(review.note) || !validIndicator(actual.code,review.indicatorId) ||
        review.evidenceSignature!==signature(r,actual) ||
        !/^\d{4}-\d{2}-\d{2}T/.test(text(review.reviewedAt)) || !Number.isFinite(Date.parse(review.reviewedAt)))return base;
     return {key:review.verdict,label:labels[review.verdict],review};
   }
-  return {codes,labels,links,state,signature};
+  function validIndicator(code,indicatorId) {
+    return typeof indicatorId==='string' && Boolean(window.KRAAU?.skills.find(s=>s.code===code)?.graduateIndicators?.some(i=>i.id===indicatorId));
+  }
+  function links(record) {
+    return candidates(record).filter(l=>['demonstrated','partial'].includes(state(record,l).key));
+  }
+  function reviewable(record) {
+    return candidates(record).filter(l=>['practice','reflection'].includes(l.kind));
+  }
+  return {codes,labels,links,candidates,reviewable,state,signature,validIndicator};
 })();
