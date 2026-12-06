@@ -97,6 +97,18 @@ async function run(){
     await page.locator('#content').waitFor();
     assert.equal(await page.locator('#shell.student-entry').count(),0,'Unapproved photo preview enabled by default');
     assert.equal(await page.locator('#main-navigation a[href="#start"]').count(),0);
+    assert.equal(await page.locator('#main-navigation a[href="#studium"]').count(),0,'Duplicate study link');
+    assert.equal(await page.locator('#main-navigation a[href="#ivp"][aria-current="page"]').count(),1);
+    assert.equal(await page.locator('.phase-tile').count(),6);
+    await page.locator('#main-navigation a[href="#ivp"]').click();
+    await page.waitForFunction(()=>location.hash==='#ivp');
+    assert.equal(await page.locator('.phase-tile').count(),6);
+    await page.locator('.orientation a[href="#studium"]').click();
+    await page.waitForFunction(()=>location.hash==='#studium');
+    assert.equal(await page.locator('.phase-tile').count(),6);
+    assert.equal(await page.locator('#main-navigation a[href="#ivp"][aria-current="page"]').count(),1);
+    console.log('PASS: single student demo practice menu link, legacy study route and six blocks retained.');
+
     await page.goto(origin+app+'?entry=preview&profil=student/alex#start');
     await page.locator('#content').waitFor();
     assert.equal(await page.locator('#shell.student-entry').count(),0,'Preview escaped fictional demo');
