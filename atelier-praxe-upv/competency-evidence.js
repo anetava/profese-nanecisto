@@ -106,7 +106,7 @@ window.COMPETENCY = (() => {
        !['mentor','ivp'].includes(review.reviewerRole) || !text(review.note) || !validIndicator(actual.code,review.indicatorId) ||
        review.evidenceSignature!==signature(r,actual) ||
        !/^\d{4}-\d{2}-\d{2}T/.test(text(review.reviewedAt)) || !Number.isFinite(Date.parse(review.reviewedAt)))return base;
-    return {key:review.verdict,label:labels[review.verdict],review};
+    return {key:review.verdict,label:(review.modelExample?'FIKTIVNÍ VZOR · ': '')+labels[review.verdict],review};
   }
   function validIndicator(code,indicatorId) {
     return typeof indicatorId==='string' && Boolean(window.KRAAU?.skills.find(s=>s.code===code)?.graduateIndicators?.some(i=>i.id===indicatorId));

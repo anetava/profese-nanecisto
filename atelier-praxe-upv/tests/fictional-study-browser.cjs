@@ -30,10 +30,21 @@ const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'htt
    assert.match(await p.locator('[name=f6]').inputValue(),/Robin/);
    assert.ok((await p.locator('[name=sheetTitle]').inputValue()).startsWith('VZOR'));
  }
+ for(const id of ['alex','ema','sam','katka','vzor']){
+   await p.goto(base+'?demo=1&profil=student/'+id+'#ivp');
+   assert.equal(await p.locator('h1').innerText(),'Moje praxe');
+   assert.ok(!(await p.locator('.hero-copy').innerText()).includes('undefined'));
+ }
+ await p.goto(base+'?demo=1&profil=student/vzor#skills');
+ await p.locator('.competency-area').nth(1).locator('summary').first().click();
+ await p.locator('.competency-area').nth(1).locator('.competency-item').nth(4).locator('summary').click();
+ assert.ok((await p.locator('#content').innerText()).includes('FIKTIVNÍ VZOR'));
  await p.goto(base+'?demo=1&profil=student/vzor#portfolio');
+ assert.ok((await p.locator('.growth-numbers').innerText()).includes('43'));
+ assert.equal(await p.getByRole('link',{name:'Pokračovat v souhrnu →',exact:true}).count(),1);
  const download=p.waitForEvent('download');await p.getByRole('button',{name:'Stáhnout celé portfolio',exact:true}).click();
  const file=await (await download).path(),exported=await fs.readFile(file,'utf8');
- for(const title of ['Mapa školy','Skupinový náslech','Řízený náslech','Mikrovýstup','Vlastní výuka','Závěrečné zhodnocení'])assert.ok(exported.includes(title),title);
+ for(const title of ['Moje sebehodnocení KRAAU','Závěrečné sebehodnocení studenta','FIKTIVNÍ VZOR POSOUZENÍ','Mapa školy','Skupinový náslech','Řízený náslech','Mikrovýstup','Vlastní výuka','Závěrečné zhodnocení'])assert.ok(exported.includes(title),title);
  await p.goto(base+'?demo=1&profil=student/katka#portfolio');
  assert.ok((await p.locator('#content').innerText()).includes('KATKA TEST · uchovat'));
  const stored=await p.evaluate(()=>JSON.parse(localStorage.getItem('atelier-praxe-upv.presentation.v1')));

@@ -106,10 +106,39 @@ window.FICTIONAL_STUDY = (() => {
     }
     return entry;
   }
+  // Model-only assessment examples. Never infer approval from document count.
+  const modelReviews={
+    '2.1':['2.1.4','partial','Cíl je v přípravě formulovaný jako činnost žáka a úvod hodiny jej sděluje. Doklad však nezachycuje, jak každý žák cíl vlastními slovy vysvětlil.'],
+    '2.4':['2.4.3','demonstrated','Záznam zachycuje chybný krok, otázku učitele a následující opravu. Podpora reaguje na konkrétní potřebu; samostatný přenos zůstává k ověření.'],
+    '2.5':['2.5.1','demonstrated','Student odlišuje popis situace od interpretace a z rozboru odvozuje konkrétní změnu dalšího pokusu. Posuzuje se tento rozbor, nikoli zvládnutí celé kompetence.'],
+    '5.1':['5.1.1','partial','Arch obsahuje podnět ze společného rozboru a změnu vlastního pohledu. Neobsahuje úplný doklad vzájemného pozorování výuky.'],
+    '6.1':['6.1.2','partial','Srovnání dřívější a pozdější zkušenosti vede k rozvojovému cíli. Dlouhodobé systematické naplňování tohoto cíle ještě není doloženo.']
+  };
+  function upgrade(entry){
+    if(!window.IVP_PRESENTATION||window.IVP_ROSTER||!entry||!window.SHEETS||!window.COMPETENCY)return;
+    const baseline=create('vzor'), original=Object.values(baseline.sheets).flat();
+    entry.selfAssessments ||= [];
+    for(const [sheet,rows] of Object.entries(entry.sheets||{}))for(const raw of rows){
+      const seed=original.find(x=>x.id===raw.id);
+      // Do not overwrite any user-edited example or human assessment.
+      if(!seed||JSON.stringify(raw.values)!==JSON.stringify(seed.values)||raw.title!==seed.title||raw.date!==seed.date||!['submitted','confirmed'].includes(raw.status))continue;
+      if(Object.values(raw.competencyReview||{}).some(x=>!x.modelExample))continue;
+      const record=SHEETS.portfolio({sheets:{[sheet]:[raw]}})[0];
+      const links=COMPETENCY.reviewable(record).filter(l=>modelReviews[l.code]);
+      if(!links.length)continue;
+      raw.status='confirmed';record.status='confirmed';raw.competencyReview ||= {};
+      for(const link of links){
+        const [indicatorId,verdict,explanation]=modelReviews[link.code];
+        raw.competencyReview[link.code]={modelExample:true,indicatorId,verdict,reviewerRole:'ivp',reviewedAt:raw.date+'T15:00:00.000Z',evidenceSignature:COMPETENCY.signature(record,link),note:'FIKTIVNÍ VZOR POSOUZENÍ — '+explanation+' Podklad: '+link.sourceField+'. '+link.excerpt.slice(0,240)};
+        if(!entry.selfAssessments.some(a=>a.recordId===record.id&&a.code===link.code))entry.selfAssessments.push({recordId:record.id,practice:record.practiceId||record.moduleId,code:link.code,recordTitle:record.title,recordDate:record.date,signature:COMPETENCY.signature(record,link),level:verdict==='partial'?'Zkouším s podporou':'Reflektuji a dále rozvíjím',reason:'FIKTIVNÍ SEBEHODNOCENÍ: '+explanation+' Opírám se o část „'+link.sourceField+'“ tohoto archu. Další krok: ověřím změnu v novém samostatném úkolu a porovnám potřebnou podporu.',createdAt:raw.date+'T16:00:00.000Z'});
+      }
+    }
+  }
+  function finalDraft(){return {student:[identity],school:[school],class:['FIKTIVNÍ VZOR · technické práce, T1'],mentor:['Modelový učitel A · smyšlená role'],period:['FIKTIVNÍ cesta 2025–2027 · vlastní výuka duben 2027'],evidence:['Záznamy náslechů','Přípravy a vlastní výstupy','Rozbory s cvičným učitelem','Reflexe a další pokus'],documents:['FIKTIVNÍ VZOR: 43 archů a 6 reflexí. Srovnávám Mapu školy (14. 4. 2025), Mikrovýstupy 1 a 2 (10. a 17. 11. 2026), Vlastní výuku 1 (5. 4. 2027) a Závěrečné zhodnocení (7. 5. 2027). Modelové posouzení KRAAU je u konkrétních archů.'],progress:['Srozumitelně zadávám úkol','Ověřuji učení na práci žáků','Přizpůsobuji podporu žákovi','Používám zpětnou vazbu v další hodině'],example:['FIKTIVNÍ VZOR: první mikrovýstup obsahoval příliš dlouhou instrukci. Ve druhém jsem ukázku rozdělil/a na přiložení měřidla a čtení stupnice. Dvojice zahájily práci samostatně, jedna potřebovala připomenout jednotku. Při vlastní výuce následoval nový úkol; deset z dvanácti modelových žáků uspělo bez nápovědy. Neprokazuje to dlouhodobý přenos ani zvládnutí všech kompetencí.'],next:['Zkrátím ukázku a ověřím samostatný pokus'],plan:['FIKTIVNÍ VZOR: v nové hodině předložím jiný tvar a toleranci. Zaznamenám první krok, vysvětlení volby a nápovědu. Po týdnu ověřím přenos novým zadáním. Výsledek společně rozeberu s provázejícím učitelem. Toto není skutečný posudek ani zápočet.']};}
   function notice(id){
     if(id==='katka')return '<aside class="panel"><strong>Katka · pracovní profil</strong><p>Zápisy se ukládají jen v tomto prohlížeči. Používejte smyšlené údaje a portfolio si stahujte. Vyplněné ukázky otevřete v přepínači profilů jako „Robin · vyplněný VZOR“.</p></aside>';
-    if(id==='vzor')return '<aside class="panel"><strong>'+label+'</strong><p>Modelová cesta 1.–3. ročníkem: mapa školy, 12 skupinových a 12 řízených náslechů, dva mikrovýstupy, 14 výukových jednotek a závěrečný výstup, souhrnné zhodnocení a šest reflexí. Jména, data, pozorování i komentáře jsou smyšlené. Žádný zápočet, hodnocení komise ani kompetence tím nejsou potvrzeny. U praxe rozbalte „Uložené archy“; všechny záznamy najdete také v Portfoliu.</p></aside>';
+    if(id==='vzor')return '<aside class="panel"><strong>'+label+'</strong><p>Modelová cesta 1.–3. ročníkem: mapa školy, 12 skupinových a 12 řízených náslechů, dva mikrovýstupy, 14 výukových jednotek a závěrečný výstup, souhrnné zhodnocení a šest reflexí. Jména, data, pozorování i komentáře jsou smyšlené. Mapa KRAAU obsahuje označené modelové posouzení konkrétních dokladů a vlastní sebehodnocení. Nejde o skutečné potvrzení kompetencí ani zápočet. U praxe rozbalte „Uložené archy“; všechny záznamy najdete také v Portfoliu.</p></aside>';
     return '';
   }
-  return {people,create,notice};
+  return {people,create,notice,upgrade,finalDraft};
 })();

@@ -35,10 +35,14 @@
       if (!Array.isArray(entry.retries)) entry.retries=[];
       if (!entry.prep) entry.prep=RoleDesk.initialPrep(p.id);
     }
+    if(window.IVP_PRESENTATION&&!window.IVP_ROSTER&&out.vzor)FICTIONAL_STUDY.upgrade(out.vzor);
     return out;
   }
   try {stored=localStorage.getItem(KEY);db=hydrate(JSON.parse(stored));} catch {db=hydrate(null);}
 
+  if(window.IVP_PRESENTATION&&!window.IVP_ROSTER&&db.vzor)try{
+    if(FINAL_OUTPUT_CONTEXT.read('presentation-vzor')===null)FINAL_OUTPUT_CONTEXT.applyStorage(FINAL_OUTPUT_CONTEXT.changes({'presentation-vzor':FICTIONAL_STUDY.finalDraft()},['presentation-vzor']));
+  }catch{ /* Existing or unavailable drafts are never replaced. */ }
   let role=window.IVP_ROSTER?'ivp':'student',who=people[0].id,search='',statusFilter='all',mentorSchool='';
   const roleProfiles=window.IVP_ROSTER&&!window.IVP_PRESENTATION?[['ivp','Koordinátor IVP']]:[['ivp','Koordinátor IVP'],...RoleDesk.profiles,...PREP.schools.map(s=>['mentor/'+s.id,'Cvičný učitel · '+s.name])];
   const allowedPeople=()=>role==='student'?people.filter(p=>p.id===who):role==='ivp'?people:role==='mentor'?PREP.mentorStudents(people,db,mentorSchool):[];
@@ -76,6 +80,7 @@
   }
   const person=()=>people.find(p=>p.id===who);
   const current=()=>db[who];
+  const exportPerson=()=>({...person(),selfAssessments:current().selfAssessments||[]});
   const recordRoute=r=>r.isPaper?'doklad/'+encodeURIComponent(r.id):r.isSheet?(r.sheet==='arch-naslechu'&&['group','guided'].includes(r.practiceId)?'praxe/'+r.practiceId+'/arch/'+encodeURIComponent(r.id):'arch/'+r.sheet+'/'+encodeURIComponent(r.id)):r.isRetry?'druhy-pokus/'+encodeURIComponent(r.id):r.isBlockReflection?IVPREF.route(r.blockId,r.id):r.tool?r.tool:'praxe/'+r.moduleId+'/zaznam/'+encodeURIComponent(r.id);
   const navItems=[['umisteni','Studenti a praxe'],['start','Všechny moduly'],['ivp','Praxe IVP'],['nacvik','Praxe nanečisto'],['adaptio','Adaptio'],['ss','Praxe SŠ'],['kurzy','Kurzy ČZU']];
   const names={student:'Student',mentor:'Cvičný učitel',ivp:'Koordinátor IVP'};
@@ -336,8 +341,8 @@
     if(role==='student'){
       if(page==='skills')bindAssessment(root);
       const preview=root.querySelector('#export-preview');
-      if(preview){preview.srcdoc=ATDOC.exportHtml(parts[1],person(),visibleRecords());root.querySelector('[data-preview-print]').onclick=()=>preview.contentWindow.print();}
-      root.querySelectorAll('[data-exp-kind]').forEach(btn=>btn.onclick=()=>{ATDOC.download(btn.dataset.expKind,person(),visibleRecords());toast('Portfolio je připravené ke stažení.');});
+      if(preview){preview.srcdoc=ATDOC.exportHtml(parts[1],exportPerson(),visibleRecords());root.querySelector('[data-preview-print]').onclick=()=>preview.contentWindow.print();}
+      root.querySelectorAll('[data-exp-kind]').forEach(btn=>btn.onclick=()=>{ATDOC.download(btn.dataset.expKind,exportPerson(),visibleRecords());toast('Portfolio je připravené ke stažení.');});
       root.querySelector('[data-calendar]')?.addEventListener('click',()=>ATDOC.calendar(person(),current().events));
       if(parts[0]==='druhy-pokus')DRUHY.bind(root,visibleRecords(),row=>{
         const before=current().retries;current().retries=[...before,row];if(persist()){toast('Druhý pokus je ve vašem portfoliu.');return true;}current().retries=before;return false;
@@ -396,7 +401,7 @@
     if(page==='portfolio'){
       document.querySelector('#filter-q').oninput=ev=>{search=ev.target.value;document.querySelector('#results').innerHTML=listRecords()};
       document.querySelector('#filter-st').onchange=ev=>{statusFilter=ev.target.value;document.querySelector('#results').innerHTML=listRecords()};
-      document.querySelector('[data-print]').onclick=()=>{root.querySelector('#print-portfolio')?.remove();const frame=document.createElement('iframe');frame.id='print-portfolio';frame.title='Portfolio pro tisk';frame.className='print-frame';frame.onload=()=>frame.contentWindow.print();frame.srcdoc=ATDOC.exportHtml('full',person(),visibleRecords());root.append(frame);};
+      document.querySelector('[data-print]').onclick=()=>{root.querySelector('#print-portfolio')?.remove();const frame=document.createElement('iframe');frame.id='print-portfolio';frame.title='Portfolio pro tisk';frame.className='print-frame';frame.onload=()=>frame.contentWindow.print();frame.srcdoc=ATDOC.exportHtml('full',exportPerson(),visibleRecords());root.append(frame);};
     }
     IVPREF.bind(root,refContext());
     RFX.bind(root,{db,role,who,people:allowedPeople(),validBlock:id=>Boolean(BLOCKS.get(id)),persist,render,toast});
