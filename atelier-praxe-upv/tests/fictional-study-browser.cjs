@@ -36,6 +36,8 @@ const server=http.createServer(async(req,res)=>{try{const u=new URL(req.url,'htt
    assert.ok(!(await p.locator('.hero-copy').innerText()).includes('undefined'));
  }
  await p.goto(base+'?demo=1&profil=student/vzor#skills');
+ await p.locator('.competency-area').nth(1).locator('summary').first().click();
+ await p.locator('.competency-area').nth(1).locator('.competency-item').nth(4).locator('summary').click();
  assert.ok((await p.locator('#content').innerText()).includes('FIKTIVNÍ VZOR'));
  await p.goto(base+'?demo=1&profil=student/vzor#portfolio');
  assert.ok((await p.locator('.growth-numbers').innerText()).includes('43'));
