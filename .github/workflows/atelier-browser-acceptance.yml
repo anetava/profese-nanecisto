@@ -26,6 +26,8 @@ jobs:
         env:
           NODE_PATH: ${{ runner.temp }}/atelier-tools/node_modules
         run: |
+          node atelier-praxe-upv/tests/fictional-study.test.cjs
+          node atelier-praxe-upv/tests/fictional-study-browser.cjs
           node --check atelier-praxe-upv/tests/browser-acceptance.cjs
           node atelier-praxe-upv/tests/browser-acceptance.cjs "$RUNNER_TEMP/atelier-audit"
       - name: Collect page counts
