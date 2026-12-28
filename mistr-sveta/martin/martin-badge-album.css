@@ -1,0 +1,176 @@
+/* Martin 18: playful illustrated skills album (inspired by illustrated learning collections).
+   Scope only the portfolio skill-map. All badge states are still grounded in recorded evidence. */
+html[data-mistr-look] .skill-map.ms-badge-map{
+  container:badge-collection / inline-size;
+  background:#fffdfa!important;
+  background-image:radial-gradient(circle at 100% 0%,#ffe6ef 0,transparent 36%)!important;
+  color:#183e3c!important;border:1px solid #eddcd9!important;
+  border-radius:var(--ms-radius-large,0)!important;
+  box-shadow:0 12px 32px #5844490b!important;
+  padding:clamp(17px,3vw,30px)!important;
+}
+html[data-mistr-look] .ms-badge-map .map-switch{margin:0 0 20px;gap:4px;padding:4px;border:1px solid #dfebe5;background:#f3f9f5;border-radius:var(--ms-radius-pill,0)}
+html[data-mistr-look] .ms-badge-map .map-switch button{min-height:40px;padding:8px 13px;border-radius:var(--ms-radius-pill,0);font-weight:750}
+html[data-mistr-look] .ms-badge-map .map-switch [aria-pressed="true"]{background:#1bc7b5!important;color:#083c37!important}
+html[data-mistr-look] .ms-badge-map .map-heading{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:0 0 16px}
+html[data-mistr-look] .ms-badge-map .map-heading h2{color:#193d3b!important;font-size:clamp(24px,3vw,34px);line-height:1.13;margin:0 0 6px;letter-spacing:-.04em}
+html[data-mistr-look] .ms-badge-map .map-heading p{max-width:60ch;color:#5a6c66!important;font-size:13px;line-height:1.45;margin:0}
+html[data-mistr-look] .ms-badge-map .map-count{display:flex;flex-direction:column;align-items:flex-end;flex:none;color:#0c8074!important;background:#f0f9f5;border:1px solid #dcf0e8;padding:9px 13px;border-radius:var(--ms-radius-control,0)}
+html[data-mistr-look] .ms-badge-map .map-count strong{font-size:clamp(21px,2.4vw,27px);line-height:1;letter-spacing:-.03em}
+html[data-mistr-look] .ms-badge-map .map-count strong span{color:#728b82!important;font-size:.6em}
+html[data-mistr-look] .ms-badge-map .map-count small{color:#5d736b!important;white-space:nowrap;margin-top:3px}
+html[data-mistr-look] .ms-badge-map .map-groups{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:13px;margin:14px 0 21px;align-items:stretch}
+html[data-mistr-look] .ms-badge-map details.map-group{min-width:0;margin:0;padding:0;overflow:visible;border:1px solid #e8dfd8;background:#fff;border-radius:var(--ms-radius-card,0)!important;box-shadow:0 4px 12px #334a450b;color:#1b4540!important;transition:border-color .15s,box-shadow .15s,transform .15s}
+html[data-mistr-look] .ms-badge-map details.map-group:not([open]):hover{transform:translateY(-3px);border-color:#52cfc0;box-shadow:0 11px 22px #164c4415}
+html[data-mistr-look] .ms-badge-map details.map-group:nth-child(5n+1){--album-tint:#fff0e8;--album-edge:#f5cebe}
+html[data-mistr-look] .ms-badge-map details.map-group:nth-child(5n+2){--album-tint:#e5f7f2;--album-edge:#afdfd3}
+html[data-mistr-look] .ms-badge-map details.map-group:nth-child(5n+3){--album-tint:#fce7f1;--album-edge:#f1beda}
+html[data-mistr-look] .ms-badge-map details.map-group:nth-child(5n+4){--album-tint:#fff5da;--album-edge:#ecdfb0}
+html[data-mistr-look] .ms-badge-map details.map-group:nth-child(5n+5){--album-tint:#e7f2fa;--album-edge:#c1d9e8}
+html[data-mistr-look] .ms-badge-map .map-group > summary{
+  display:grid!important;grid-template-columns:104px minmax(0,1fr)!important;grid-template-rows:auto auto 1fr auto!important;
+  gap:4px 12px!important;align-items:center;min-height:178px;padding:14px!important;
+  border:0!important;border-radius:var(--ms-radius-card,0)!important;
+  background:transparent!important;color:#173c39!important;text-align:left!important;list-style:none;
+  cursor:pointer;
+}
+html[data-mistr-look] .ms-badge-map .map-group > summary:hover{background:transparent!important}
+html[data-mistr-look] .ms-badge-map .map-group > summary::-webkit-details-marker{display:none}
+html[data-mistr-look] .ms-badge-map .ms-area-emblem{
+  grid-column:1;grid-row:1/5;display:grid;place-items:center;align-self:stretch;
+  width:104px!important;height:104px!important;margin:0!important;
+  border-radius:var(--ms-radius-card,0)!important;
+  color:#174f49!important;background:var(--album-tint,#e9f7f0);
+  border:1px solid var(--album-edge,#dcece4);
+  box-shadow:inset 0 1px 0 #ffffffa6;
+  transition:transform .18s ease,filter .18s ease;
+}
+.ms-badge-map .ms-area-emblem::before,.ms-badge-map .ms-area-emblem::after{display:none!important}
+.ms-badge-map .ms-emblem-ring{display:none!important}
+.ms-badge-map .ms-area-emblem .ms-badge-icon{display:block;width:94px!important;height:94px!important;overflow:visible;transform:none}
+html[data-mistr-look] .ms-badge-map .map-group-name{
+ grid-column:2;grid-row:1;align-self:end;min-height:0!important;max-width:none!important;
+ font-size:clamp(13px,1.3vw,16px)!important;line-height:1.22!important;font-weight:800!important;
+ color:#183d39!important;text-wrap:pretty;letter-spacing:-.012em;
+}
+html[data-mistr-look] .ms-badge-map .ms-area-status{
+ grid-column:2;grid-row:2;align-self:start;color:#527168!important;
+ font-size:12px!important;font-weight:650!important;line-height:1.35;
+}
+html[data-mistr-look] .ms-badge-map .ms-badge-explore{
+ grid-column:2;grid-row:4;align-self:end;display:inline-flex;gap:6px;align-items:center;
+ color:#137f72;font-size:11px;font-weight:800;line-height:1.2;
+}
+html[data-mistr-look] .ms-badge-map .ms-badge-explore span{font-size:16px}
+html[data-mistr-look] .ms-badge-map .map-caret{display:none!important}
+.ms-badge-map .ms-reflection-dot{
+ width:10px;height:10px;right:4px;bottom:2px;border-radius:50%;
+ border:2px solid #fff;background:#fa2d88;box-shadow:0 0 0 2px #fbb6d5;
+}
+html[data-mistr-look] .ms-badge-map .map-group[data-badge-state="earned"]{border:2px solid #27beae;box-shadow:0 7px 21px #10b6a51a}
+html[data-mistr-look] .ms-badge-map .map-group[data-badge-state="earned"] .ms-area-emblem,
+html[data-mistr-look] .ms-badge-map.preview-map .map-group .ms-area-emblem{
+  background:#d8fff3;border-color:#94dacc;filter:saturate(1.13)
+}
+html[data-mistr-look] .ms-badge-map .map-group[data-badge-state="reflected"]{border-color:#f5c5d8}
+html[data-mistr-look] .ms-badge-map .map-group[data-badge-state="started"]{border-color:#a6e2d7}
+html[data-mistr-look] .ms-badge-map .map-group > summary:focus-visible{
+ outline:3px solid #1cae9e!important;outline-offset:3px!important
+}
+html[data-mistr-look] .ms-badge-map .map-group[open]{
+  grid-column:1/-1;background:#fffdfa!important;border-color:#98dacf;
+}
+html[data-mistr-look] .ms-badge-map .map-group[open] > summary{
+  display:grid!important;grid-template-columns:74px minmax(0,1fr)!important;
+  grid-template-rows:auto auto auto!important;gap:1px 14px!important;min-height:103px;padding:13px!important;
+  border-bottom:1px solid #e8eee8!important
+}
+html[data-mistr-look] .ms-badge-map .map-group[open] > summary .ms-area-emblem{
+ grid-column:1;grid-row:1/4;width:74px!important;height:74px!important;
+ align-self:center;
+}
+html[data-mistr-look] .ms-badge-map .map-group[open] .ms-badge-icon{width:67px!important;height:67px!important}
+html[data-mistr-look] .ms-badge-map .map-group[open] .map-group-name{grid-column:2;grid-row:1;font-size:18px!important}
+html[data-mistr-look] .ms-badge-map .map-group[open] .ms-area-status{grid-column:2;grid-row:2}
+html[data-mistr-look] .ms-badge-map .map-group[open] .ms-badge-explore{grid-column:2;grid-row:3;color:#0c8174}
+html[data-mistr-look] .ms-badge-map .ms-badge-area-heading{margin:8px 15px 14px;padding:0;border:0;color:#55756a;font-size:12px}
+html[data-mistr-look] .ms-badge-map .map-group ul.ms-badge-skills{
+ display:grid!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));
+ gap:10px!important;padding:0 14px 17px!important;margin:0!important;list-style:none;
+}
+html[data-mistr-look] .ms-badge-map .ms-badge-skills>li{min-width:0;margin:0;padding:0}
+html[data-mistr-look] .ms-badge-map .map-skill-link.ms-skill-badge{
+ display:flex;flex-direction:column;align-items:flex-start;gap:9px;
+ min-height:158px!important;height:100%;padding:14px!important;margin:0;
+ background:#f7fbf9!important;color:#173d3a!important;border:1px solid #dcece5!important;
+ border-radius:var(--ms-radius-control,0)!important;
+ box-shadow:none!important;text-align:left;text-decoration:none;
+}
+html[data-mistr-look] .ms-badge-map .map-skill-link.ms-skill-badge:hover{background:#e8f9f3!important;border-color:#28bda9!important;transform:translateY(-2px)}
+.ms-badge-map .ms-skill-emblem{
+ width:55px!important;height:55px!important;flex:none;
+ border-radius:var(--ms-radius-control,0)!important;
+ background:#f6e8ed!important;border:1px solid #eed2df!important;box-shadow:none!important;
+}
+.ms-badge-map .ms-skill-emblem .ms-badge-icon{width:50px!important;height:50px!important}
+html[data-mistr-look] .ms-badge-map .ms-skill-copy{gap:4px}
+html[data-mistr-look] .ms-badge-map .ms-skill-copy>strong{color:#1b403d!important;font-size:13px;font-weight:750}
+html[data-mistr-look] .ms-badge-map .ms-skill-status{color:#657d72!important;font-size:11px;line-height:1.3}
+html[data-mistr-look] .ms-badge-map .ms-skill-level{margin-top:auto}
+.ms-badge-map .ms-skill-level i{width:9px;height:9px;border-radius:var(--ms-radius-small,0);border:1px solid #abc8bd;background:transparent}
+.ms-badge-map .ms-skill-level i[data-filled="true"]{background:#18bdad;border-color:#18bdad}
+html[data-mistr-look] .ms-badge-map .ms-badge-skills>li[data-badge-state="earned"] .ms-skill-badge,
+html[data-mistr-look] .ms-badge-map.preview-map .ms-skill-badge{background:#e4fff5!important;border-color:#70d1bd!important}
+html[data-mistr-look] .ms-badge-map .ms-badge-skills>li[data-badge-state="earned"] .ms-skill-status,
+html[data-mistr-look] .ms-badge-map.preview-map .ms-skill-status{color:#397b6c!important}
+html[data-mistr-look] .ms-badge-map .ms-badge-legend{color:#58756c!important;border-top:1px solid #e0ebe5!important;padding-top:13px;gap:8px 16px}
+html[data-mistr-look] .ms-badge-map .ms-badge-legend>small{color:#597369!important}
+html[data-mistr-look] .ms-badge-map .map-recorded{color:#0a8374!important;font-weight:750}
+html[data-mistr-look] .ms-badge-map :is(summary,button):focus-visible{outline:3px solid #1ba996!important;outline-offset:3px!important}
+@container badge-collection (max-width:750px){
+ html[data-mistr-look] .ms-badge-map .map-groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+ html[data-mistr-look] .ms-badge-map .map-group>summary{grid-template-columns:72px minmax(0,1fr)!important;gap:5px 9px!important;min-height:134px;padding:10px!important}
+ html[data-mistr-look] .ms-badge-map .ms-area-emblem{width:72px!important;height:72px!important}
+ html[data-mistr-look] .ms-badge-map .ms-area-emblem .ms-badge-icon{width:65px!important;height:65px!important}
+ html[data-mistr-look] .ms-badge-map .map-group-name{font-size:13px!important}
+ html[data-mistr-look] .ms-badge-map .ms-area-status{font-size:10px!important}
+ html[data-mistr-look] .ms-badge-map .ms-badge-explore{font-size:10px!important}
+}
+@container badge-collection (max-width:450px){
+ html[data-mistr-look] .skill-map.ms-badge-map{padding:13px!important}
+ html[data-mistr-look] .ms-badge-map .map-groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ html[data-mistr-look] .ms-badge-map .map-group>summary{
+  display:flex!important;flex-direction:column!important;gap:5px!important;
+  min-height:179px!important;padding:9px 5px!important;text-align:center!important
+ }
+ html[data-mistr-look] .ms-badge-map .map-group>summary .ms-area-emblem{
+  width:75px!important;height:75px!important;align-self:center
+ }
+ html[data-mistr-look] .ms-badge-map .map-group>summary .ms-area-emblem .ms-badge-icon{width:69px!important;height:69px!important}
+ html[data-mistr-look] .ms-badge-map .map-group-name{min-height:2.5em!important;max-width:17ch!important;font-size:12px!important;text-align:center!important;align-self:center!important}
+ html[data-mistr-look] .ms-badge-map .ms-area-status{font-size:10px!important;text-align:center}
+ html[data-mistr-look] .ms-badge-map .ms-badge-explore{margin-top:auto;font-size:10px!important;align-self:center}
+ html[data-mistr-look] .ms-badge-map .map-group[open]>summary{display:grid!important;grid-template-columns:62px minmax(0,1fr)!important;grid-template-rows:auto auto auto!important;text-align:left!important}
+ html[data-mistr-look] .ms-badge-map .map-group[open]>summary .ms-area-emblem{grid-column:1;grid-row:1/4;width:62px!important;height:62px!important}
+ html[data-mistr-look] .ms-badge-map .map-group[open]>summary .ms-area-emblem .ms-badge-icon{width:57px!important;height:57px!important}
+ html[data-mistr-look] .ms-badge-map .map-group[open] .map-group-name{grid-column:2;grid-row:1;align-self:end!important;text-align:left!important;min-height:0!important}
+ html[data-mistr-look] .ms-badge-map .map-group[open] .ms-area-status{grid-column:2;grid-row:2;text-align:left}
+ html[data-mistr-look] .ms-badge-map .map-group[open] .ms-badge-explore{grid-column:2;grid-row:3;justify-self:start;align-self:start}
+ html[data-mistr-look] .ms-badge-map .map-group ul.ms-badge-skills{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px!important;padding:0 8px 9px!important}
+ html[data-mistr-look] .ms-badge-map .map-skill-link.ms-skill-badge{padding:9px!important;min-height:166px!important}
+ html[data-mistr-look] .ms-badge-map .map-count{padding:8px}
+ html[data-mistr-look] .ms-badge-map .map-count strong{font-size:20px}
+}
+@container badge-collection (max-width:320px){
+ html[data-mistr-look] .ms-badge-map .map-groups{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+ html[data-mistr-look] .ms-badge-map .map-group ul.ms-badge-skills{grid-template-columns:1fr}
+ html[data-mistr-look] .ms-badge-map .map-heading{gap:8px}
+ html[data-mistr-look] .ms-badge-map .map-heading h2{font-size:22px}
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-mistr-look] .ms-badge-map .map-group,
+ html[data-mistr-look] .ms-badge-map .ms-area-emblem,
+ html[data-mistr-look] .ms-badge-map .map-skill-link.ms-skill-badge{transition:none!important}
+ html[data-mistr-look] .ms-badge-map details.map-group:not([open]):hover,
+ html[data-mistr-look] .ms-badge-map .map-skill-link.ms-skill-badge:hover{transform:none!important}
+}
