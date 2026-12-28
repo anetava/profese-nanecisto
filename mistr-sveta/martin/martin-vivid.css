@@ -1,4 +1,4 @@
-/* Martin 12: an integrated portfolio with an interactive colour preview.
+/* Martin 13: cumulative colour exploration within the integrated portfolio.
    Load after martin-focus.css. Photography and the profession sprite remain unchanged. */
 @media screen {
   html[data-mistr-look] body:has(.ms-vivid-nav) { background:#fff7fa; }
@@ -167,9 +167,10 @@ html[data-mistr-look] .ms-portfolio-workspace > .skill-map { margin:0; }
 .ms-vivid-growth-caption > strong { display:block; margin-bottom:5px; font-size:27px; font-weight:800; line-height:1.05; letter-spacing:-.045em; }
 .ms-vivid-growth-caption > small { display:block; font-size:12px; line-height:1.35; color:#486258; }
 
-/* A soft local reveal uses the original sprite colours; earned progress stays underneath. */
-.ms-growth-figure > .ms-growth-reveal { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; opacity:0; -webkit-mask-image:radial-gradient(circle var(--ms-reveal-radius,34px) at var(--ms-reveal-x,50%) var(--ms-reveal-y,42%), #000 50%, #000c 73%, transparent 100%); mask-image:radial-gradient(circle var(--ms-reveal-radius,34px) at var(--ms-reveal-x,50%) var(--ms-reveal-y,42%), #000 50%, #000c 73%, transparent 100%); transition:opacity 180ms ease-out; }
+/* Soft strokes keep the original sprite colours visible until the preview is reset. */
+.ms-growth-figure > .ms-growth-reveal { position:absolute; inset:0; z-index:2; overflow:hidden; pointer-events:none; opacity:0; -webkit-mask-image:var(--ms-reveal-mask,linear-gradient(transparent,transparent)); mask-image:var(--ms-reveal-mask,linear-gradient(transparent,transparent)); transition:opacity 180ms ease-out; }
 .ms-growth-figure.is-revealing > .ms-growth-reveal { opacity:1; }
+.ms-growth-figure.is-fully-revealed > .ms-growth-reveal { -webkit-mask-image:none; mask-image:none; }
 html[data-mistr-look] .ms-growth-figure > button.ms-avatar-explore { position:absolute; inset:0; z-index:3; display:block; width:100%; height:100%; min-width:0; min-height:0; max-width:none; margin:0; padding:0; border:0; border-radius:var(--ms-radius-small,0); background:transparent; color:inherit; box-shadow:none; appearance:none; cursor:crosshair; touch-action:pan-y pinch-zoom; -webkit-tap-highlight-color:transparent; }
 html[data-mistr-look] .ms-growth-figure > button.ms-avatar-explore:hover,
 html[data-mistr-look] .ms-growth-figure > button.ms-avatar-explore:active { background:transparent; border:0; box-shadow:none; transform:none; }
