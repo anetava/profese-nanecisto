@@ -331,6 +331,15 @@
         candidate('scenario',s.id,s.title,'Modelová situácia')), 'Vyberte si modelovú situáciu.');
     }
     if (explicitSkill && !terms(text).length) return route('skill',context);
+    if (!explicitScenario && !explicitSkill) {
+      const entries = context.program && Array.isArray(context.program.dictionary) ? context.program.dictionary : [];
+      const wanted = terms(text);
+      const exact = entries.find(entry => {
+        const name = terms(entry.term);
+        return wanted.length > 0 && wanted.length === name.length && wanted.every((word,index) => word === name[index]);
+      });
+      if (exact) return route('dictionary',context,null,String(exact.term));
+    }
     const searchParts = parts.positive.filter(part => /\b(?:najdi|najst|vyhladaj|vyhladajte|vyhladat|hladaj|hladam)\b/.test(part));
     if (searchParts.length) return search(searchParts.join(' '),context.program,explicitScenario ? 'scenario' : explicitSkill ? 'skill' : null);
     if (!explicitScenario && !explicitSkill) {

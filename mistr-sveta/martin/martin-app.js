@@ -19,7 +19,7 @@
   let program = programById(initialId) || programs[0];
   let role = 'student', view = 'path', openSkillId = '', menuFilter = 'all', mapGoal = false;
   let scenarioId = '', selectedPracticeId = '', portfolioFilter = '', diaryFilter = '', diaryOnlyReflection = false;
-  let dictionaryFilter = '', monthOffset = 0, modalKind = '', editingDate = '', recording = null, recordingRequest = false;
+  let dictionaryFilter = '', dictionaryKind = 'all', taskSpeech = null, monthOffset = 0, modalKind = '', editingDate = '', recording = null, recordingRequest = false;
   let toastTimer, saveTimer, pendingStorage = false, importCandidate = null, invalidRaw = null, storageProblem = '', mediaBusy = false;
   let guide = null, reflectionStudio = null, reflectionStoryId = '', importAudioAssets = [];
   let skillsLibraryOpen = false, recordingSection = '', recordingRequestToken = 0;
@@ -41,6 +41,7 @@
   };
   const imageURL = value => safeURL(value) || 'photos/table.webp';
   const skill = id => program.competencies.find(c => c.id === id);
+  const dictionaryEntries = () => window.MartinGlossary?.forProgram(program) || (program.dictionary || []).map(entry => ({...entry,kind:'profile'}));
   const area = id => program.areas.find(a => a.id === id);
   const photoFor = (...sources) => {
     const source = sources.find(item => safeURL(item?.photo));
@@ -220,7 +221,7 @@
 
   function nav() {
     const entries = [['path','Moja cesta'],['day','Moja prax'],['planner','Plánovač'],['journal','Denník'],['portfolio','Portfólio'],['career','Kariérna mapa'],['dictionary','Slovník']];
-    return '<header class="bar studio-header ms-focus-bar"><div class="shell bar-inner"><button type="button" class="wordmark" data-ms-action="go" data-value="path"><span>MAJSTER SVETA<span aria-hidden="true">.</span></span><small>' + esc(program.title) + ' · Martin</small></button><nav class="ms-vivid-nav" aria-label="Rýchla navigácia">' + [['path','Moja cesta'],['day','Prax'],['journal','Denník'],['portfolio','Portfólio']].map(([id,label]) => button('go',label,id,'nav-link',view === id ? 'aria-current="page"' : '')).join('') + '</nav><details class="ms-app-menu"><summary>Menu</summary><div class="ms-app-menu-panel"><nav id="primary-menu" aria-label="Hlavná navigácia">' + entries.map(([id,label]) => button('go',label,id,'nav-link',view === id ? 'aria-current="page"' : '')).join('') + '</nav><div class="bar-tools">' + button('profile-edit','Môj profil a záloha','','profile-btn','aria-haspopup="dialog"') + button('role',role === 'student' ? 'Pohľad: žiak' : role === 'teacher' ? 'Pohľad: pedagóg · ukážka' : 'Pohľad: vedenie · ukážka','','text-link','aria-haspopup="dialog"') + '</div><div class="martin-context"><label for="martin-program">Môj odbor<select id="martin-program" aria-label="Odbor">' + programs.map(p => '<option value="' + esc(p.id) + '"' + (p.id === program.id ? ' selected' : '') + '>' + esc(p.code + ' · ' + p.title) + '</option>').join('') + '</select></label><small>' + esc(DATA.school.shortName || DATA.school.name) + ' · Martin</small></div></div></details></div></header>';
+    return '<header class="bar studio-header ms-focus-bar"><div class="shell bar-inner"><button type="button" class="wordmark" data-ms-action="go" data-value="path"><span>MAJSTER SVETA<span aria-hidden="true">.</span></span><small>' + esc(program.title) + ' · Martin</small></button><nav class="ms-vivid-nav" aria-label="Rýchla navigácia">' + [['path','Moja cesta'],['day','Prax'],['journal','Denník'],['portfolio','Portfólio'],['dictionary','Slovník']].map(([id,label]) => button('go',label,id,'nav-link',view === id ? 'aria-current="page"' : '')).join('') + '</nav><details class="ms-app-menu"><summary>Menu</summary><div class="ms-app-menu-panel"><nav id="primary-menu" aria-label="Hlavná navigácia">' + entries.map(([id,label]) => button('go',label,id,'nav-link',view === id ? 'aria-current="page"' : '')).join('') + '</nav><div class="bar-tools">' + button('profile-edit','Môj profil a záloha','','profile-btn','aria-haspopup="dialog"') + button('role',role === 'student' ? 'Pohľad: žiak' : role === 'teacher' ? 'Pohľad: pedagóg · ukážka' : 'Pohľad: vedenie · ukážka','','text-link','aria-haspopup="dialog"') + '</div><div class="martin-context"><label for="martin-program">Môj odbor<select id="martin-program" aria-label="Odbor">' + programs.map(p => '<option value="' + esc(p.id) + '"' + (p.id === program.id ? ' selected' : '') + '>' + esc(p.code + ' · ' + p.title) + '</option>').join('') + '</select></label><small>' + esc(DATA.school.shortName || DATA.school.name) + ' · Martin</small></div></div></details></div></header>';
   }
   function footer() {
     return '<footer class="shell footer"><span id="martin-save-state">' + esc(storageProblem || 'Zápisy v tomto prehliadači') + '</span><div>' + linkButton('profile','Profil absolventa','text-link') + ' · <a class="text-link" href="podklady/index.html" target="_blank" rel="noopener">Obsah a zdroje</a> · ' + button('profile-edit','Môj profil a záloha','','text-link') + '</div></footer>';
@@ -363,6 +364,29 @@
     return '<article class="ms-vivid-card ' + extra + '"><div class="ms-vivid-card-visual">' + visual + '</div><div class="ms-vivid-card-copy"><span class="ey">' + esc(kicker) + '</span><h2>' + esc(heading) + '</h2><p>' + esc(description) + '</p>' + action + '</div></article>';
   }
 
+  function pocketIcon(name) {
+    const paths = {
+      book:'<path d="M12 5c-3-2-7-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-2-1-6-1-9 1Z"/><path d="M12 5v15M6 8h3M15 8h3M6 12h3M15 12h3"/>',
+      calendar:'<rect x="3" y="5" width="18" height="16" rx="1"/><path d="M7 3v4M17 3v4M3 10h18M7 14h2M12 14h2M7 17h2"/>',
+      compass:'<circle cx="12" cy="12" r="9"/><path d="m16 8-2 6-6 2 2-6 6-2Z"/>',
+      profile:'<path d="m3 8 9-4 9 4-9 4-9-4ZM6 10v6c4 3 8 3 12 0v-6M21 8v7"/>',
+      speaker:'<path d="M11 4 5 9H2v6h3l6 5V4ZM15 8a6 6 0 0 1 0 8M18 5a10 10 0 0 1 0 14"/>'
+    };
+    return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (paths[name] || paths.book) + '</svg>';
+  }
+  function pocketTools() {
+    const tools = [
+      ['dictionary','book','Slovník','Keď nerozumiem pojmu'],
+      ['planner','calendar','Plánovač','Čo ma čaká na praxi'],
+      ['career','compass','Kariérna mapa','Kam ma posúva môj odbor'],
+      ['profile','profile','Môj odbor','Čo sa postupne naučím']
+    ];
+    return '<section class="ms-pocket-tools" aria-labelledby="ms-pocket-title"><header><h2 id="ms-pocket-title">Po ruke na praxi</h2><span>Malé pomôcky. Kedykoľvek ich potrebujete.</span></header><div class="ms-pocket-grid">' + tools.map(([page,icon,heading,description]) => '<button type="button" class="ms-pocket-tool" data-ms-action="go" data-value="' + page + '"><span class="ms-pocket-icon">' + pocketIcon(icon) + '</span><strong>' + heading + '</strong><small>' + description + '</small><span class="ms-pocket-arrow" aria-hidden="true">↗</span></button>').join('') + '</div></section>';
+  }
+  function practiceHelp() {
+    return '<section class="ms-practice-help" aria-label="Malá pomoc na prax"><h2>Malá pomoc, keď treba</h2><details><summary>Ako sa z praxe stane moje portfólio?</summary><ol><li>Vyberte si úlohu a prejdite si prípravu.</li><li>Pri ukážke sledujte postup a dohodnuté kritériá. Potom zachyťte svoju prácu.</li><li>Dokončite krátku reflexiu. Hneď ju nájdete v portfóliu.</li><li>Výkon môžete pripraviť na posúdenie a získať spätnú väzbu.</li></ol><div class="actions">' + linkButton('day','Moja prax','button') + linkButton('portfolio','Moje portfólio','button') + '</div></details><details><summary>Kedy získam odznak?</summary><p>Vlastná reflexia zachytáva skúsenosť a postupne vyfarbuje postavu. Odznak zručnosti sa odomkne až pri potvrdení úrovne 3 v posúdení výkonu.</p><p class="ms-help-note">V tejto ukážke sa posúdenie ukladá v tomto prehliadači; nejde o školskú klasifikáciu.</p>' + linkButton('portfolio','Pozrieť moje odznaky →','text-link') + '</details><details><summary>Neviem, čo mám teraz otvoriť.</summary><p>Kámo Vás nasmeruje. Napíšte alebo povedzte napríklad „Idem na prax“, „Idem z praxe“ alebo „Otvor slovník“.</p>' + button('guide-open','Opýtať sa Káma','','button') + '</details></section>';
+  }
+
   function pathPage() {
     const groups = program.areas.map(a => {
       const skills = program.competencies.filter(c => c.areaId === a.id && acceptsSkill(c));
@@ -378,7 +402,7 @@
     const third = vividCard('Váš príbeh a pokrok','Takto rastiem.','Moje skúsenosti a reflexie na jednom mieste.',growthPreview(),linkButton('portfolio','Moje portfólio','button'),'is-growth');
     const home = '<section class="ms-vivid-home">' + (guide?.homeMarkup() || '<h1>Čo dnes spolu zvládneme?</h1>' + button('guide-open','Napísať alebo povedať pokyn','','button primary')) + '<div class="ms-vivid-showcase">' + first + second + third + '</div></section>';
     const library = '<div class="menu-page">' + skillShelf() + skillMap() + '<div class="menu-controls" id="martin-skills"><h2>Môj lístok zručností</h2><div class="menu-filters" role="group" aria-label="Zobraziť zručnosti">' + [['all','Všetko'],['professional','Odborné'],['key','Kľúčové'],['confirmed','Potvrdené']].map(([value,label]) => button('filter-skills',label,value,'choice','aria-pressed="' + (menuFilter === value) + '"')).join('') + '</div></div><div class="chapter-grid">' + (groups || '<p>Zatiaľ tu nie je zručnosť s lokálnym potvrdením.</p>') + '</div><details class="menu-detail-fold menu-program"><summary>Profil absolventa a oblasti prípravy</summary><p>' + esc(program.profile.intro || '') + '</p>' + moduleOverview() + linkButton('profile','Otvoriť celé pôvodné znenie a zdroje →','text-link') + '</details></div>';
-    return home + '<details class="ms-skill-library"' + (skillsLibraryOpen || openSkillId || menuFilter !== 'all' ? ' open' : '') + '><summary>Všetky moje zručnosti a profil odboru</summary>' + library + '</details>';
+    return home + pocketTools() + '<details class="ms-skill-library"' + (skillsLibraryOpen || openSkillId || menuFilter !== 'all' ? ' open' : '') + '><summary>Všetky moje zručnosti a profil odboru</summary>' + library + '</details>';
 
   }
 
@@ -469,7 +493,7 @@
       return true;
     }
     if (['path','journal','planner','portfolio','career','dictionary','profile'].includes(action.intent)) {
-      if (action.intent === 'dictionary') dictionaryFilter = String(action.searchTerm || '').slice(0,200);
+      if (action.intent === 'dictionary') { dictionaryFilter = String(action.searchTerm || '').slice(0,200); dictionaryKind = 'all'; }
       go(action.intent);
       if (action.intent === 'dictionary' && dictionaryFilter) {
         const exact = [...root.querySelectorAll('.field-terms > details')].find(el => normalize(el.querySelector('summary')?.textContent).trim() === normalize(dictionaryFilter).trim());
@@ -528,9 +552,34 @@
     preparationSteps.set(p.id,Math.max(0,Math.min(3,step + (direction === 'next' ? 1 : -1))));
     render(); const target = document.querySelector('#ms-prep-question'); target?.focus({preventScroll:true}); target?.scrollIntoView({block:'center'});
   }
+  function stopTaskReading() {
+    if (!taskSpeech) return;
+    taskSpeech.onend = taskSpeech.onerror = null;
+    taskSpeech = null;
+    window.speechSynthesis?.cancel();
+    root.querySelectorAll('[data-ms-action="read-task"]').forEach(el => { el.setAttribute('aria-pressed','false'); el.textContent = 'Vypočuť zadanie'; });
+  }
+  function readTask(id, control) {
+    if (!notRecording()) return;
+    if (taskSpeech) { stopTaskReading(); return; }
+    const p = model.practices.find(item => item.id === id), c = p && skill(p.competencyId);
+    if (!c || !window.speechSynthesis || !window.SpeechSynthesisUtterance) { tell('Hlasové čítanie nie je dostupné. Zadanie zostáva napísané na obrazovke.'); return; }
+    window.speechSynthesis.cancel();
+    const speech = new SpeechSynthesisUtterance([c.title,tasksFor(c)[p.level-1],'Postup.',...(c.steps || []),'Čo pri nácviku sledujeme.',...checksFor(c)].join(' '));
+    speech.lang = 'sk-SK'; speech.rate = .92;
+    const voices = window.speechSynthesis.getVoices();
+    const voice = voices.find(v => /^sk(?:-|_)/i.test(v.lang) && v.localService) || voices.find(v => /^sk(?:-|_)/i.test(v.lang));
+    if (voice) speech.voice = voice;
+    const finish = () => { if (taskSpeech !== speech) return; taskSpeech = null; if (control?.isConnected) { control.setAttribute('aria-pressed','false'); control.textContent = 'Vypočuť zadanie'; } };
+    speech.onend = finish;
+    speech.onerror = event => { finish(); if (!['canceled','interrupted'].includes(event.error)) tell('Hlasové čítanie nie je teraz dostupné. Zadanie zostáva napísané na obrazovke.'); };
+    taskSpeech = speech;
+    control.setAttribute('aria-pressed','true'); control.textContent = 'Zastaviť čítanie';
+    try { window.speechSynthesis.speak(speech); } catch { finish(); tell('Hlasové čítanie nie je teraz dostupné. Zadanie zostáva napísané na obrazovke.'); }
+  }
   function taskDetails(p) {
     const c = skill(p.competencyId);
-    return '<details class="ms-task-details"><summary>Zadanie, postup a kritériá</summary><div class="ms-task-details-body"><p>' + esc(tasksFor(c)[p.level-1]) + '</p><h3>Ako postupovať</h3><ol>' + (c.steps || []).map(line => '<li>' + esc(line) + '</li>').join('') + '</ol><h3>Čo pri nácviku sledujeme</h3><ul>' + checksFor(c).map(line => '<li>' + esc(line) + '</li>').join('') + '</ul><p>' + esc(c.evidence || '') + '</p><small>Úroveň nácviku ' + p.level + '/3 · ' + esc(dateLabel(p.day)) + '</small>' + sourceRefs(c) + '</div></details>';
+    return '<details class="ms-task-details"><summary>Zadanie, postup a kritériá</summary><div class="ms-task-details-body">' + (window.speechSynthesis && window.SpeechSynthesisUtterance ? '<div class="ms-read-task"><span aria-hidden="true">' + pocketIcon('speaker') + '</span>' + button('read-task','Vypočuť zadanie',p.id,'text-link','aria-pressed="false"') + '</div>' : '') + '<p>' + esc(tasksFor(c)[p.level-1]) + '</p><h3>Ako postupovať</h3><ol>' + (c.steps || []).map(line => '<li>' + esc(line) + '</li>').join('') + '</ol><h3>Čo pri nácviku sledujeme</h3><ul>' + checksFor(c).map(line => '<li>' + esc(line) + '</li>').join('') + '</ul><p>' + esc(c.evidence || '') + '</p><small>Úroveň nácviku ' + p.level + '/3 · ' + esc(dateLabel(p.day)) + '</small>' + sourceRefs(c) + '</div></details>';
   }
   function practiceForm(p) {
     const editable = stageEditable(p), disabled = editable ? '' : ' disabled';
@@ -610,7 +659,13 @@
     return '<section class="career-atlas"><div class="atlas-copy"><small>' + esc(currentName()) + ' / Kariérna mapa</small><h1>Kam mierim</h1><p>' + esc(program.goal || '') + '</p><div class="atlas-stops">' + (program.career || []).map((item,i) => '<details name="martin-career-stop"' + (i === 0 ? ' open' : '') + '><summary><i aria-hidden="true"></i><b>' + esc(item.title) + '</b><span aria-hidden="true">＋</span></summary><article><p>' + esc(item.description) + '</p>' + (item.competencyIds || []).filter(id => skill(id)).map(id => button('set-goal',skill(id).title + ' →',id,'atlas-link')).join(' ') + '</article></details>').join('') + '</div></div><figure>' + photo(programPhoto()) + '<figcaption>' + esc(program.title) + '</figcaption></figure></section><section class="career-panel"><h2>Môj vlastný cieľ</h2><label>Akú prácu by som chcel/a zvládnuť?<textarea data-ms-career-note maxlength="3000">' + esc(model.careerNote) + '</textarea></label><p>Cieľ si môžem spojiť s konkrétnou zručnosťou z mojej mapy.</p>' + (model.goal && skill(model.goal) ? button('skill',skill(model.goal).title,model.goal,'button primary') : linkButton('path','Vybrať zručnosť','button primary')) + '</section>' + skillMap();
   }
   function dictionaryPage() {
-    return title(program.title,'Slovník zo zmeny','Krátke vysvetlenia pre nácvik. Pôvodné znenie požiadaviek nájdete v profile absolventa.') + '<label>Nájsť pojem<input type="search" id="martin-dictionary-find" value="' + esc(dictionaryFilter) + '" placeholder="Pojem alebo slovo z vysvetlenia"></label><div class="field-terms">' + (program.dictionary || []).map(entry => '<details><summary>' + esc(entry.term) + '</summary><p>' + esc(entry.definition) + '</p>' + (entry.competencyIds || []).filter(id => skill(id)).map(id => button('skill',skill(id).title + ' →',id,'text-link')).join(' ') + '</details>').join('') + '</div><p id="martin-dictionary-empty" hidden>Žiadny zodpovedajúci pojem.</p>';
+    const entries = dictionaryEntries();
+    const terms = entries.map(entry => {
+      const sources = (entry.sources || []).filter(source => safeURL(source.url));
+      const linked = (entry.competencyIds || []).filter(id => skill(id));
+      return '<details data-dictionary-kind="' + esc(entry.kind) + '"><summary>' + esc(entry.term) + '</summary><div class="ms-term-body"><span class="ms-term-kind">' + (entry.kind === 'gastro' ? 'Gastro pojmy · doplnkový slovník' : 'Slovník · ' + esc(program.title)) + '</span><p>' + esc(entry.definition) + '</p>' + (entry.example ? '<div class="ms-term-example"><strong>Na praxi</strong><p>' + esc(entry.example) + '</p></div>' : '') + (linked.length ? '<div class="ms-term-skills">' + linked.map(id => button('skill',skill(id).title + ' →',id,'text-link')).join('') + '</div>' : '') + (sources.length ? '<div class="ms-term-sources"><span>Zdroj vysvetlenia</span>' + sources.map(source => '<a href="' + esc(safeURL(source.url)) + '" target="_blank" rel="noopener noreferrer">' + esc(source.label) + ' ↗</a>').join('') + '</div>' : '') + '</div></details>';
+    }).join('');
+    return '<section class="ms-dictionary"><header class="ms-dictionary-hero"><div class="ms-dictionary-copy"><span class="ey">' + esc(program.title) + '</span><h1>Slovník<br>zo zmeny</h1><p>Počuli ste nový pojem? Nájdite ho a pozrite si, ako sa používa v praxi.</p></div><div class="ms-dictionary-citrus" aria-hidden="true"><img src="gastro-znak.svg" alt=""></div></header><div class="ms-dictionary-tools"><label for="martin-dictionary-find">Nájsť pojem</label><div class="ms-dictionary-search"><span aria-hidden="true">' + pocketIcon('book') + '</span><input type="search" id="martin-dictionary-find" value="' + esc(dictionaryFilter) + '" placeholder="Napríklad rezervácia, julienne, menu…" autocomplete="off" aria-describedby="martin-dictionary-count"></div><div class="ms-dictionary-filter" role="group" aria-label="Ktoré pojmy zobraziť">' + [['all','Všetko'],['profile','Môj odbor'],['gastro','Gastro pojmy']].map(([value,label]) => button('filter-dictionary',label,value,'ms-term-filter','aria-pressed="' + (dictionaryKind === value) + '"')).join('') + '<span id="martin-dictionary-count" role="status" aria-live="polite"></span></div><p class="ms-dictionary-note">Pojmy Vášho odboru a doplnkový gastro slovník. Otvorte heslo a objavte viac.</p></div><div class="field-terms">' + terms + '</div><div id="martin-dictionary-empty" class="ms-dictionary-empty" hidden><h2>Tento pojem tu zatiaľ nie je.</h2><p>Skúste kratšie slovo alebo zobrazte všetky pojmy. Kámo Vám pomôže nájsť ďalšiu časť aplikácie.</p><div class="actions">' + button('dictionary-reset','Zobraziť všetky pojmy','','button') + button('guide-open','Otvoriť Káma','','button') + '</div></div>' + practiceHelp() + '</section>';
   }
   function profilePage() {
     const p = program.profile;
@@ -633,6 +688,7 @@
   }
 
   function render(scroll = false) {
+    stopTaskReading();
     document.documentElement.lang = 'sk';
     document.title = 'Majster sveta · ' + program.title + ' · Martin';
     const pages = {path:pathPage,day:dayPage,preparation:preparationPage,journey:journeyPage,planner:plannerPage,journal:journalPage,reflectionStudio:() => reflectionStudio.render(),portfolio:portfolioPage,career:careerPage,dictionary:dictionaryPage,profile:profilePage,scenario:scenarioPage,teacher:teacherPage,leader:leaderPage};
@@ -672,7 +728,7 @@
     flush();
     if (dialog.open) dialog.close();
     reflectionStudio?.cancelSpeech(); window.MartinReflectionMedia.releaseURLs(); reflectionStoryId = '';
-    program = selected; model = loadRecord(program); preparationSteps.clear(); mediaPanels.clear(); skillsLibraryOpen = false; role = 'student'; view = 'path'; openSkillId = ''; scenarioId = ''; selectedPracticeId = ''; menuFilter = 'all'; mapGoal = false; portfolioFilter = ''; diaryFilter = ''; diaryOnlyReflection = false; dictionaryFilter = '';
+    program = selected; model = loadRecord(program); preparationSteps.clear(); mediaPanels.clear(); skillsLibraryOpen = false; role = 'student'; view = 'path'; openSkillId = ''; scenarioId = ''; selectedPracticeId = ''; menuFilter = 'all'; mapGoal = false; portfolioFilter = ''; diaryFilter = ''; diaryOnlyReflection = false; dictionaryFilter = ''; dictionaryKind = 'all';
     preparationTopicId = ''; preparationSkillId = ''; preparationSearch = ''; preparationHelp = false; journeyStage = 'preparation'; journeyRecordId = '';
     try { localStorage.setItem(PREFIX + 'selected-program',program.id); } catch { /* Personal progress is stored separately. */ }
     if (route) writeRoute();
@@ -928,8 +984,15 @@
   }
   function applyDictionaryFilter() {
     if (view !== 'dictionary') return;
-    let count = 0; const query = normalize(dictionaryFilter).trim();
-    root.querySelectorAll('.field-terms details').forEach(el => { el.hidden = !normalize(el.textContent).includes(query); if (!el.hidden) count++; });
+    let count = 0;
+    const words = normalize(dictionaryFilter).trim().split(/\s+/).filter(Boolean);
+    root.querySelectorAll('.field-terms > details').forEach(el => {
+      const matchesKind = dictionaryKind === 'all' || el.dataset.dictionaryKind === dictionaryKind;
+      el.hidden = !matchesKind || !words.every(word => normalize(el.textContent).includes(word));
+      if (!el.hidden) count++;
+    });
+    root.querySelectorAll('[data-ms-action="filter-dictionary"]').forEach(el => el.setAttribute('aria-pressed',String(el.dataset.value === dictionaryKind)));
+    const counter = document.querySelector('#martin-dictionary-count'); if (counter) counter.textContent = 'Zobrazené pojmy · ' + count;
     const empty = document.querySelector('#martin-dictionary-empty'); if (empty) empty.hidden = count > 0;
   }
   async function photoUpload(file) {
@@ -978,7 +1041,10 @@
   }
 
   const actions = {
-    'guide-open':() => guide?.open(),
+    'guide-open':() => { stopTaskReading(); guide?.open(); },
+    'filter-dictionary':value => { if (!['all','profile','gastro'].includes(value)) return; dictionaryKind = value; applyDictionaryFilter(); },
+    'dictionary-reset':() => { dictionaryFilter = ''; dictionaryKind = 'all'; const input = document.querySelector('#martin-dictionary-find'); if (input) { input.value = ''; input.focus(); } applyDictionaryFilter(); },
+    'read-task':readTask,
     'avatar-goal':showAvatarGoal,
     'preparation-home':() => openPreparation(),
     'prepare-topic':value => openPreparation(value),
@@ -1170,8 +1236,9 @@
     openStory:id => { reflectionStoryId = id; go('reflectionStudio'); }
   });
   if (window.MartinGuide?.create) guide = window.MartinGuide.create({
-    getContext:() => ({program,programs,role,view,hasActivePractice:!!resumePractice(),activeStage:resumePractice()?.status || '',recording:!!(recording || recordingRequest || mediaBusy || reflectionStudio?.busy())}),
-    navigate:runGuideAction
+    getContext:() => ({program:{...program,dictionary:dictionaryEntries()},programs,role,view,hasActivePractice:!!resumePractice(),activeStage:resumePractice()?.status || '',recording:!!(recording || recordingRequest || mediaBusy || reflectionStudio?.busy())}),
+    navigate:runGuideAction,
+    beforeInteract:() => { stopTaskReading(); reflectionStudio?.cancelSpeech(); }
   });
   document.addEventListener('keydown',event => { if (event.key === 'Escape') { const menu = document.querySelector('.ms-app-menu[open]'); if (menu) { menu.open = false; menu.querySelector('summary')?.focus(); } } });
   readRoute(); writeRoute(true);

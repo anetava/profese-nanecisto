@@ -11,7 +11,7 @@
   const microphoneIcon = lineIcon('<rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M8 22h8"></path>','ms-guide-action-icon ms-guide-mic-icon');
   const submitIcon = lineIcon('<path d="M5 12h14M13 6l6 6-6 6"></path>','ms-guide-action-icon');
 
-  function create({getContext,navigate}) {
+  function create({getContext,navigate,beforeInteract = () => {}}) {
     let query = '', candidates = [], message = '', listening = false, recognition = null, speechToken = 0, speechTimer = null;
     let lastProgram = getContext().program.id, returnFocus = null;
     const Speech = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -21,13 +21,16 @@
     dialog.setAttribute('aria-labelledby','martin-guide-title');
     document.body.append(dialog);
     const launcher = document.createElement('button');
-    launcher.type = 'button'; launcher.className = 'ms-guide-launcher'; launcher.id = 'martin-guide-launcher';
+    launcher.type = 'button'; launcher.className = 'ms-guide-launcher ms-kamo-launcher'; launcher.id = 'martin-guide-launcher';
     launcher.setAttribute('aria-haspopup','dialog'); launcher.setAttribute('aria-controls',dialog.id);
-    launcher.innerHTML = '<img src="gastro-znak.svg" alt=""><span>Nájsť ďalší krok</span>';
+    launcher.setAttribute('aria-label','Kámo – pomocník pri praxi');
+    launcher.setAttribute('title','Otvoriť Káma');
+    launcher.innerHTML = '<img src="gastro-znak.svg" alt=""><span class="ms-kamo-launcher-copy"><strong>Kámo</strong><small>Pomôžem Vám</small></span>';
     document.body.append(launcher);
 
-    function shortcuts() {
-      return '<div class="ms-guide-shortcuts" aria-label="Rýchle otvorenie">' + quick.map(([label,text,icon]) => '<button type="button" data-guide-query="' + escape(text) + '">' + lineIcon(icon,'ms-guide-shortcut-icon') + '<span>' + escape(label) + '</span></button>').join('') + '</div>';
+    function shortcuts(withDictionary = false) {
+      const dictionary = withDictionary ? '<button type="button" class="ms-guide-dictionary-shortcut" data-guide-query="Otvor slovník">' + lineIcon('<path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1ZM12 5v15"></path>','ms-guide-shortcut-icon') + '<span>Slovník na prax</span></button>' : '';
+      return '<div class="ms-guide-shortcuts" aria-label="Rýchle otvorenie">' + quick.map(([label,text,icon]) => '<button type="button" data-guide-query="' + escape(text) + '">' + lineIcon(icon,'ms-guide-shortcut-icon') + '<span>' + escape(label) + '</span></button>').join('') + '</div>' + dictionary;
     }
     function formMarkup(place) {
       const id = 'martin-guide-' + place + '-query', voiceLabel = listening ? 'Zastaviť počúvanie' : 'Hovoriť';
@@ -38,10 +41,10 @@
     }
     function homeMarkup() {
       if (getContext().role !== 'student') return '';
-      return '<section class="ms-guide-home ms-guide-home-vivid" aria-labelledby="martin-guide-home-title"><div class="ms-guide-intro"><img src="gastro-znak.svg" alt=""><div><span class="ey">Váš sprievodca praxou</span><h1 id="martin-guide-home-title">Čo dnes spolu zvládneme?</h1><p>Stačí napísať alebo povedať, čo potrebujete.</p></div></div>' + formMarkup('home') + shortcuts() + '</section>';
+      return '<section class="ms-guide-home ms-guide-home-vivid ms-kamo-home" aria-labelledby="martin-guide-home-title"><div class="ms-guide-intro"><img src="gastro-znak.svg" alt=""><div><span class="ey">Kámo · Váš sprievodca praxou</span><h1 id="martin-guide-home-title">Čo dnes spolu zvládneme?</h1><p>Napíšte alebo povedzte, čo potrebujete.</p></div></div>' + formMarkup('home') + shortcuts() + '</section>';
     }
     function dialogMarkup() {
-      return '<header class="ms-guide-dialog-head"><div class="ms-guide-dialog-brand"><img src="gastro-znak.svg" alt=""><div><h2 id="martin-guide-title">Kam teraz?</h2><p class="ms-guide-dialog-prompt">Napíšte alebo povedzte, čo potrebujete.</p></div></div><button type="button" data-guide-close aria-label="Zavrieť sprievodcu">×</button></header>' + formMarkup('dialog') + '<div class="ms-guide-results" aria-live="polite"' + (message || candidates.length ? '' : ' hidden') + '>' + (message ? '<p>' + escape(message) + '</p>' : '') + (candidates.length ? '<ul>' + candidates.map((item,index) => '<li><button type="button" data-guide-choice="' + index + '"><strong>' + escape(item.label) + '</strong>' + (item.description ? '<span>' + escape(item.description) + '</span>' : '') + '</button></li>').join('') + '</ul>' : '') + '</div>' + shortcuts();
+      return '<header class="ms-guide-dialog-head"><div class="ms-guide-dialog-brand ms-kamo-brand"><img src="gastro-znak.svg" alt=""><div><h2 id="martin-guide-title">Kámo je tu pre Vás</h2><p class="ms-guide-dialog-prompt">Otvorím Vám prípravu, denník alebo slovník.</p></div></div><button type="button" data-guide-close aria-label="Zavrieť Káma">×</button></header>' + formMarkup('dialog') + '<div class="ms-guide-results" aria-live="polite"' + (message || candidates.length ? '' : ' hidden') + '>' + (message ? '<p>' + escape(message) + '</p>' : '') + (candidates.length ? '<ul>' + candidates.map((item,index) => '<li><button type="button" data-guide-choice="' + index + '"><strong>' + escape(item.label) + '</strong>' + (item.description ? '<span>' + escape(item.description) + '</span>' : '') + '</button></li>').join('') + '</ul>' : '') + '</div>' + shortcuts(true);
     }
     function status(text) {
       document.querySelectorAll('[data-guide-status]').forEach(el => { el.textContent = text; });
@@ -49,6 +52,7 @@
     }
     function open() {
       if (getContext().role !== 'student') return;
+      beforeInteract();
       if (!dialog.open) returnFocus = document.activeElement;
       dialog.innerHTML = dialogMarkup();
       if (!dialog.open) dialog.showModal();
@@ -96,6 +100,7 @@
       if (listening) { stopVoice(); status('Počúvanie je zastavené. Môžete pokračovať písaním.'); return; }
       if (!voiceSupported) { status('Pokyn môžete napísať.'); return; }
       if (getContext().recording) { status('Najprv ukončite hlasový záznam v denníku alebo reflexii.'); return; }
+      beforeInteract();
       const token = ++speechToken, programId = getContext().program.id;
       let heard = '', failed = false;
       try {
@@ -129,7 +134,7 @@
       } catch { stopVoice(); status('Hlasové zadávanie sa nespustilo. Pokyn môžete napísať.'); }
     }
     function sync() {
-      const context = getContext(); launcher.hidden = context.role !== 'student' || context.view === 'path';
+      const context = getContext(); launcher.hidden = context.role !== 'student';
       if (listening || recognition) stopVoice();
       if (context.program.id !== lastProgram) { lastProgram = context.program.id; stopVoice(); query = ''; candidates = []; message = ''; if (dialog.open) dialog.close(); }
       if (context.role !== 'student' && dialog.open) close();
