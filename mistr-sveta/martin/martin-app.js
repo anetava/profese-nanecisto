@@ -699,6 +699,7 @@
     root.innerHTML = nav() + '<main class="shell main" id="workspace" tabindex="-1">' + storageNotice() + ((role !== 'student' && !['teacher','leader'].includes(view)) ? '<p class="callout">Prezeráte si údaje ako ' + (role === 'teacher' ? 'pedagóg' : 'vedenie') + ' v lokálnej ukážke. ' + button('role-student','Prepnúť na žiaka','','text-link') + '</p>' : '') + (role === 'student' ? studentLayout(body) : body) + '</main>' + footer();
     applyDiaryFilter(); applyDictionaryFilter();
     window.MartinAvatar?.hydrate(root);
+    window.MartinLinkPreviews?.enhance(root);
     guide?.sync();
     reflectionStudio?.hydrate(root)?.catch?.(() => tell('Niektorú nahrávku sa nepodarilo načítať. Textové odpovede zostávajú dostupné.'));
     if (scroll) { window.scrollTo({top:0,behavior:'auto'}); document.querySelector('#workspace')?.focus({preventScroll:true}); }
