@@ -1,14 +1,32 @@
 /*
  * MISTR SVĚTA — friendly visual treatment and shared compact overview layouts.
  * Load after the existing stylesheets. Friendly-only appearance uses
- * <html data-mistr-look="friendly">; compact grids support both appearances.
+ * <html data-mistr-look="friendly">; shape tokens and compact grids support both appearances.
  * Content and application logic are unchanged.
  */
+
+/* Shared shape contract. New Martin components use these tokens, not fixed radii. */
+html[data-mistr-look] {
+  --ms-radius-large: 0px;
+  --ms-radius-card: 0px;
+  --ms-radius-control: 0px;
+  --ms-radius-media: 0px;
+  --ms-radius-small: 0px;
+  --ms-radius-pill: 0px;
+  --ms-radius-dialog: 0px;
+  --ms-overview-card-radius: 0px;
+  --ms-overview-action-radius: 0px;
+  --ms-overview-focus-radius: 0px;
+}
 
 html[data-mistr-look="friendly"] {
   --ms-radius-large: 28px;
   --ms-radius-card: 22px;
   --ms-radius-control: 14px;
+  --ms-radius-media: 14px;
+  --ms-radius-small: 8px;
+  --ms-radius-pill: 999px;
+  --ms-radius-dialog: 26px;
   --ms-overview-card-radius: 18px;
   --ms-overview-action-radius: 50%;
   --ms-overview-focus-radius: 14px;
@@ -352,6 +370,8 @@ html[data-mistr-look="friendly"] {
     --ms-radius-large: 22px;
     --ms-radius-card: 18px;
     --ms-radius-control: 12px;
+    --ms-radius-media: 12px;
+    --ms-radius-dialog: 22px;
   }
 
   html[data-mistr-look="friendly"] .table-invite {
@@ -655,5 +675,120 @@ html[data-mistr-look="friendly"] {
 @media screen and (max-width: 340px) {
   html[data-mistr-look] :is(.chapter-grid, #areas, .module-grid) {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Martin component frames follow the active appearance on every screen.
+   Keep internal grid geometry, avatars, map dots, step counters, radios and logos intact. */
+@media screen {
+  html[data-mistr-look] :is(.passport-cover, .menu-hero, .shift-hero, .shift-spot, .career-atlas, .evidence-title) {
+    border-radius: var(--ms-radius-large);
+  }
+
+  html[data-mistr-look] :is(.next-shift, .skill-map, .table-invite, .market-value, .personal-goal, .chapter-tile, .menu-program, .skill-guide, .diary-tools, .season-plan, .journal-day, .ride-review, .practice-record, .portfolio-entry) {
+    border-radius: var(--ms-radius-card);
+  }
+
+  html[data-mistr-look] .skill-shelf > details,
+  html[data-mistr-look] .field-terms > details:nth-child(n),
+  html[data-mistr-look] .cal-year > .cal-month,
+  html[data-mistr-look] .main > section.menu-detail-fold,
+  html[data-mistr-look] .main > section.career-panel,
+  html[data-mistr-look] .note-layout .field,
+  html[data-mistr-look] .inspect-main .review-form,
+  html[data-mistr-look] .stats {
+    border-radius: var(--ms-radius-card);
+  }
+
+  html[data-mistr-look] :is(.source-reference blockquote, .menu-evidence, .menu-work-check, .menu-detail-fold, .menu-levels li, .answer-reply, .focus-recall, .entry.review, .callout, .warning, .success) {
+    border-radius: var(--ms-radius-control);
+  }
+
+  /* The photo and its caption form one scene card. Only this media frame clips. */
+  html[data-mistr-look] .martin-scenario > figure {
+    border-radius: var(--ms-radius-card);
+    overflow: clip;
+  }
+
+  html[data-mistr-look] .martin-scenario > figure > img,
+  html[data-mistr-look] :is(.chapter-tile > summary img, .skill-guide > img, .note-pic, .side-img, .sample-evidence img, .evidence-img, .table-invite > img) {
+    border-radius: var(--ms-radius-media);
+  }
+
+  html[data-mistr-look] :is(.button, .choice, .exercise-choice, .ticket-primary, .ticket-secondary, .atlas-link, .progress-link, .goal-option, .shift-ribbon > button) {
+    border-radius: var(--ms-radius-control);
+  }
+
+  html[data-mistr-look] .main .shift-action .button.primary,
+  html[data-mistr-look] .next-shift .button,
+  html[data-mistr-look] .table-invite .ticket-primary,
+  html[data-mistr-look] .career-atlas .atlas-link,
+  html[data-mistr-look] .studio-header .bar-tools :is(.text-link, .tone-btn, .language, .profile-btn, .career-thumb),
+  html[data-mistr-look] .studio-header .nav-disclose {
+    border-radius: var(--ms-radius-control);
+  }
+
+  html[data-mistr-look] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]):not([type="range"]), select, textarea) {
+    border-radius: var(--ms-radius-control);
+  }
+
+  html[data-mistr-look] input[type="file"]::file-selector-button {
+    border-radius: var(--ms-radius-control);
+  }
+
+  html[data-mistr-look] :is(.menu-filters .choice, .future-link, .map-switch, .map-mode, .pill, .live-state, .career-atlas figcaption) {
+    border-radius: var(--ms-radius-pill);
+  }
+
+  html[data-mistr-look] .studio-header #primary-menu .nav-link {
+    border-radius: var(--ms-radius-pill);
+  }
+
+  html[data-mistr-look] :is(.shift-visual > figcaption, .tile-picks span, .activity-chip),
+  html[data-mistr-look] .cal-grid button {
+    border-radius: var(--ms-radius-small);
+  }
+
+  html[data-mistr-look] ol.shift-ribbon {
+    border-radius: var(--ms-radius-control);
+    overflow: clip;
+  }
+
+  html[data-mistr-look] audio {
+    border-radius: var(--ms-radius-control);
+  }
+
+  html[data-mistr-look] audio::-webkit-media-controls-enclosure,
+  html[data-mistr-look] audio::-webkit-media-controls-panel {
+    border-radius: var(--ms-radius-control);
+  }
+
+  html[data-mistr-look] .skill-map details.map-group,
+  html[data-mistr-look] .skill-map .map-skill-link {
+    border-radius: var(--ms-radius-control);
+  }
+
+  html[data-mistr-look] .skill-map details.map-group {
+    overflow: clip;
+  }
+
+  html[data-mistr-look] dialog {
+    border-radius: var(--ms-radius-dialog);
+  }
+
+  html[data-mistr-look] #message:not(:empty) {
+    border-radius: var(--ms-radius-control);
+  }
+
+  /* Explicitly square the remaining rectangular controls; circular icons are excluded. */
+  html[data-mistr-look="original"] :is(.close, .portrait, .person-options .portrait, .studio-header .career-thumb img, .phone-preview, .phone-preview iframe) {
+    border-radius: 0;
+  }
+}
+
+@media screen and (max-width: 650px) {
+  html[data-mistr-look] .studio-header #primary-menu .nav-link,
+  html[data-mistr-look] .map-switch {
+    border-radius: var(--ms-radius-control);
   }
 }

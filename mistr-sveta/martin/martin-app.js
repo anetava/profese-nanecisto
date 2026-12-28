@@ -21,6 +21,7 @@
   let scenarioId = '', selectedPracticeId = '', portfolioFilter = '', diaryFilter = '', diaryOnlyReflection = false;
   let dictionaryFilter = '', monthOffset = 0, modalKind = '', editingDate = '', recording = null, recordingRequest = false;
   let toastTimer, saveTimer, pendingStorage = false, importCandidate = null, invalidRaw = null, storageProblem = '', mediaBusy = false;
+  let guide = null;
   const cached = new Map(), storageIssues = new Map(), storedVersions = new Map();
   const dateStamp = (d = new Date()) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
   const now = () => new Date().toISOString();
@@ -53,7 +54,7 @@
   const levelNames = ['S ukážkou a podporou', 'Samostatne', 'Vysvetliť a zlepšiť'];
   const statusLabels = {preparation:'Príprava', practice:'Na praxi', reflection:'Reflexia', pending:'Čaká na posúdenie', returned:'Na doplnenie', approved:'Lokálne potvrdené'};
   const stages = ['preparation', 'practice', 'reflection', 'pending', 'approved'];
-  const viewHashes = {path:'moja-cesta', day:'zmena', planner:'planovac', journal:'dennik', portfolio:'portfolio', career:'karierna-mapa', dictionary:'slovnik', profile:'profil-odboru', teacher:'pedagog', leader:'vedenie'};
+  const viewHashes = {path:'moja-cesta', day:'zmena', preparation:'priprava', planner:'planovac', journal:'dennik', portfolio:'portfolio', career:'karierna-mapa', dictionary:'slovnik', profile:'profil-odboru', teacher:'pedagog', leader:'vedenie'};
   const button = (action, label, value = '', cls = 'button', attrs = '') => '<button type="button" class="' + esc(cls) + '" data-ms-action="' + esc(action) + '" data-value="' + esc(value) + '" ' + attrs + '>' + esc(label) + '</button>';
   const linkButton = (page, label, cls = 'button') => button('go', label, page, cls);
   const title = (kicker, heading, body = '') => '<header class="page-title"><span class="ey">' + esc(kicker) + '</span><h1>' + esc(heading) + '</h1>' + (body ? '<p>' + esc(body) + '</p>' : '') + '</header>';
@@ -193,7 +194,45 @@
       if (!skills.length) return '';
       return '<details class="chapter-tile" data-area="' + esc(a.id) + '"' + (skills.some(c => c.id === openSkillId) ? ' open' : '') + '><summary>' + photo(areaPhoto(a)) + '<span><strong>' + esc(a.title) + '</strong><small>Počet zručností · ' + skills.length + '</small></span></summary><section class="menu-section" data-chapter="' + esc(a.id) + '"><header class="menu-section-head">' + photo(areaPhoto(a),'menu-section-image') + '<h2>' + esc(a.title) + '</h2><small>' + skills.length + '</small></header>' + (a.intro ? '<p class="martin-area-intro">' + esc(a.intro) + '</p>' : '') + '<div class="menu-rows">' + skills.map(skillRow).join('') + '</div></section></details>';
     }).join('');
-    return '<div class="menu-page">' + passportIntro() + skillShelf() + skillMap() + '<div class="menu-controls" id="martin-skills"><h2>Môj lístok zručností</h2><div class="menu-filters" role="group" aria-label="Zobraziť zručnosti">' + [['all','Všetko'],['professional','Odborné'],['key','Kľúčové'],['confirmed','Potvrdené']].map(([value,label]) => button('filter-skills',label,value,'choice','aria-pressed="' + (menuFilter === value) + '"')).join('') + '</div></div><div class="chapter-grid">' + (groups || '<p>Zatiaľ tu nie je zručnosť s lokálnym potvrdením.</p>') + '</div><details class="menu-detail-fold menu-program"><summary>Profil absolventa a oblasti prípravy</summary><p>' + esc(program.profile.intro || '') + '</p>' + moduleOverview() + linkButton('profile','Otvoriť celé pôvodné znenie a zdroje →','text-link') + '</details></div>';
+    return (guide?.homeMarkup() || '') + '<div class="menu-page">' + passportIntro() + skillShelf() + skillMap() + '<div class="menu-controls" id="martin-skills"><h2>Môj lístok zručností</h2><div class="menu-filters" role="group" aria-label="Zobraziť zručnosti">' + [['all','Všetko'],['professional','Odborné'],['key','Kľúčové'],['confirmed','Potvrdené']].map(([value,label]) => button('filter-skills',label,value,'choice','aria-pressed="' + (menuFilter === value) + '"')).join('') + '</div></div><div class="chapter-grid">' + (groups || '<p>Zatiaľ tu nie je zručnosť s lokálnym potvrdením.</p>') + '</div><details class="menu-detail-fold menu-program"><summary>Profil absolventa a oblasti prípravy</summary><p>' + esc(program.profile.intro || '') + '</p>' + moduleOverview() + linkButton('profile','Otvoriť celé pôvodné znenie a zdroje →','text-link') + '</details></div>';
+  }
+
+  function preparationPage() {
+    const p = activePractice(), current = p && p.status !== 'approved' ? p : null;
+    const overview = current ? '<section class="ms-preparation-overview"><span class="ey">' + esc(dateLabel(current.day)) + ' · ' + esc(statusLabels[current.status]) + '</span><h2>' + esc(skill(current.competencyId).title) + '</h2><p>' + esc(tasksFor(skill(current.competencyId))[current.level-1]) + '</p><h3>Môj cieľ pred praxou</h3><p>' + esc(current.preparation.note || 'Cieľ ešte nie je zapísaný. Doplňte ho v príprave na zmenu.') + '</p><ul>' + ['Poznám cieľ a zadanie.','Prešiel/prešla som si bezpečný postup.','Mám pomôcky a viem si vypýtať pomoc.'].map((text,index) => '<li>' + (current.preparation.checks[index] ? '✓ ' : '○ ') + esc(text) + '</li>').join('') + linkButton('day',current.status === 'preparation' ? 'Pokračovať v príprave' : 'Otvoriť môj zápis z praxe','button primary') + '</section>' : '';
+    const selection = '<section class="ms-preparation-select"><h2>' + (current ? 'Pripraviť ďalšiu úlohu' : 'Čo budete dnes nacvičovať?') + '</h2><p>Vyberte zručnosť podľa zadania na praxi. Otvorí sa príprava s cieľom, pomôckami a bezpečným postupom.</p><label for="martin-prepare-skill">Dnešná zručnosť<select id="martin-prepare-skill"><option value="">Vyberte zručnosť</option>' + program.areas.map(a => '<optgroup label="' + esc(a.title) + '">' + program.competencies.filter(c => c.areaId === a.id).map(c => '<option value="' + esc(c.id) + '">' + esc(c.title) + '</option>').join('') + '</optgroup>').join('') + '</select></label><div class="actions">' + button('prepare-selected','Otvoriť prípravu','','button primary') + button('guide-open','Pomôcť nájsť zručnosť','','button') + '</div></section>';
+    return title(program.title,'Príprava na prax',current ? 'Tu sa môžete vrátiť k príprave bez zmeny stavu rozpracovanej práce.' : 'Najprv vyberte dnešnú úlohu. Každý krok má svoje miesto.') + overview + selection;
+  }
+
+  function runGuideAction(action) {
+    if (!notRecording()) return false;
+    if (role !== 'student') { tell('Sprievodca je dostupný v pohľade žiaka.'); return false; }
+    const id = action.targetId;
+    if (action.intent === 'program') { if (!programById(id)) return false; if (id === program.id) go('path'); else switchProgram(id); return true; }
+    if (action.intent === 'skill') {
+      if (id) { if (!skill(id)) return false; openSkill(id); }
+      else { go('path'); document.querySelector('#martin-skills')?.scrollIntoView({block:'start'}); document.querySelector('.chapter-tile > summary')?.focus({preventScroll:true}); }
+      return true;
+    }
+    if (action.intent === 'scenario') { if (!(program.scenarios || []).some(s => s.id === id)) return false; scenarioId = id; go('scenario'); return true; }
+    if (action.intent === 'profile' && id === 'student') { editProfile(); return true; }
+    if (action.intent === 'day' || action.intent === 'preparation') {
+      const current = activePractice();
+      if (!current || current.status === 'approved') go('preparation');
+      else if (action.intent === 'day' || current.status === 'preparation') go('day');
+      else go('preparation');
+      return true;
+    }
+    if (['path','journal','planner','portfolio','career','dictionary','profile'].includes(action.intent)) {
+      if (action.intent === 'dictionary') dictionaryFilter = String(action.searchTerm || '').slice(0,200);
+      go(action.intent);
+      if (action.intent === 'dictionary' && dictionaryFilter) {
+        const exact = [...root.querySelectorAll('.field-terms > details')].find(el => normalize(el.querySelector('summary')?.textContent).trim() === normalize(dictionaryFilter).trim());
+        if (exact) { exact.open = true; exact.querySelector('summary')?.focus({preventScroll:true}); exact.scrollIntoView({block:'center'}); }
+      }
+      return true;
+    }
+    return false;
   }
 
   function mediaMarkup(note) {
@@ -316,10 +355,11 @@
   function render(scroll = false) {
     document.documentElement.lang = 'sk';
     document.title = 'Majster sveta · ' + program.title + ' · Martin';
-    const pages = {path:pathPage,day:dayPage,planner:plannerPage,journal:journalPage,portfolio:portfolioPage,career:careerPage,dictionary:dictionaryPage,profile:profilePage,scenario:scenarioPage,teacher:teacherPage,leader:leaderPage};
+    const pages = {path:pathPage,day:dayPage,preparation:preparationPage,planner:plannerPage,journal:journalPage,portfolio:portfolioPage,career:careerPage,dictionary:dictionaryPage,profile:profilePage,scenario:scenarioPage,teacher:teacherPage,leader:leaderPage};
     if (!pages[view]) view = 'path';
     root.innerHTML = nav() + '<main class="shell main" id="workspace" tabindex="-1">' + storageNotice() + ((role !== 'student' && !['teacher','leader'].includes(view)) ? '<p class="callout">Prezeráte si údaje ako ' + (role === 'teacher' ? 'pedagóg' : 'vedenie') + ' v lokálnej ukážke. ' + button('role-student','Prepnúť na žiaka','','text-link') + '</p>' : '') + pages[view]() + '</main>' + footer();
     applyDiaryFilter(); applyDictionaryFilter();
+    guide?.sync();
     if (scroll) { window.scrollTo({top:0,behavior:'auto'}); document.querySelector('#workspace')?.focus({preventScroll:true}); }
   }
 
@@ -597,6 +637,8 @@
   }
 
   const actions = {
+    'guide-open':() => guide?.open(),
+    'prepare-selected':() => { const id = document.querySelector('#martin-prepare-skill')?.value; if (guard(skill(id),'Najprv vyberte zručnosť pre dnešnú prax.')) startPractice(id); },
     'go':value => go(value),
     'nav-toggle':(_value,el) => el.setAttribute('aria-expanded',String(el.getAttribute('aria-expanded') !== 'true')),
     'browse-skills':() => { document.querySelector('#martin-skills')?.scrollIntoView({block:'start'}); document.querySelector('.chapter-tile > summary')?.focus({preventScroll:true}); },
@@ -748,5 +790,9 @@
   }
   window.addEventListener('hashchange',() => { if (notRecording()) { flush(); readRoute(); } else writeRoute(true); });
   window.addEventListener('popstate',() => { if (notRecording()) { flush(); readRoute(); } else writeRoute(true); });
+  if (window.MartinGuide?.create) guide = window.MartinGuide.create({
+    getContext:() => ({program,programs,role,hasActivePractice:!!activePractice() && activePractice().status !== 'approved',activeStage:activePractice()?.status || '',recording:!!(recording || recordingRequest || mediaBusy)}),
+    navigate:runGuideAction
+  });
   readRoute(); writeRoute(true);
 })();

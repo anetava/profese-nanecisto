@@ -1,5 +1,18 @@
 @font-face{font-family:Atkinson;src:url("type/atkinson-next.ttf") format("truetype");font-style:normal;font-weight:200 800;font-display:swap}
 :root{font:16px/1.35 Atkinson,"Segoe UI",Arial,sans-serif;color:#142e2d;background:#f1f5f4;color-scheme:light}
+/* The wrapper exposes the same shape tokens as the embedded application.
+   Its existing pressed look button is the source of truth when no root attribute is set. */
+:root{
+ --ms-radius-large:28px;--ms-radius-card:22px;--ms-radius-control:14px;
+ --ms-radius-media:14px;--ms-radius-small:8px;--ms-radius-pill:999px;--ms-radius-dialog:26px;
+ --ms-view-radius-group:16px;--ms-view-radius-control:11px;
+}
+:root[data-mistr-look="original"],
+:root:has(.preview-choice button[data-look="original"][aria-pressed="true"]){
+ --ms-radius-large:0px;--ms-radius-card:0px;--ms-radius-control:0px;
+ --ms-radius-media:0px;--ms-radius-small:0px;--ms-radius-pill:0px;--ms-radius-dialog:0px;
+ --ms-view-radius-group:0px;--ms-view-radius-control:0px;
+}
 *{box-sizing:border-box}
 body{margin:0;height:100dvh;min-height:320px;display:grid;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
 button,a{-webkit-tap-highlight-color:transparent;touch-action:manipulation}
@@ -8,12 +21,12 @@ button{font:inherit;cursor:pointer}
 .preview-title{display:flex;flex-direction:column;min-width:132px;margin-right:auto}
 .preview-title strong{font-size:17px;font-weight:780;letter-spacing:-.03em}
 .preview-title span{font-size:13px;color:#526960;margin-top:1px}
-.preview-choice{display:flex;align-items:center;padding:4px;gap:3px;border:1px solid #dfebe5;border-radius:16px;background:#edf4f1}
-.preview-choice button{min-height:40px;padding:8px 18px;font-size:15px;font-weight:700;border:0;border-radius:11px;background:transparent;color:#34554d;white-space:nowrap}
+.preview-choice{display:flex;align-items:center;padding:4px;gap:3px;border:1px solid #dfebe5;border-radius:var(--ms-view-radius-group);background:#edf4f1}
+.preview-choice button{min-height:40px;padding:8px 18px;font-size:15px;font-weight:700;border:0;border-radius:var(--ms-view-radius-control);background:transparent;color:#34554d;white-space:nowrap}
 .preview-choice button[aria-pressed=true]{background:#183c36;color:white;box-shadow:0 2px 4px #163c3620}
 .preview-choice button[aria-pressed=false]:hover{background:#dcebe4;color:#142e2d}
 .preview-devices{display:flex;align-items:center;gap:4px}
-.preview-devices button{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 11px;background:transparent;border:1px solid transparent;border-radius:11px;color:#4d625c;font-size:14px;font-weight:650}
+.preview-devices button{display:inline-flex;align-items:center;gap:7px;min-height:42px;padding:8px 11px;background:transparent;border:1px solid transparent;border-radius:var(--ms-view-radius-control);color:#4d625c;font-size:14px;font-weight:650}
 .preview-devices button[aria-pressed=true]{background:#f4f7f5;border-color:#dbe5e0;color:#163c34}
 .preview-devices button:hover{background:#edf4f1}
 .preview-devices svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -26,6 +39,12 @@ iframe{display:block;width:100%;height:100%;border:0;background:white}
 .preview-stage[data-device=phone] .preview-frame{width:410px;max-width:100%;height:100%;border:9px solid #193b35;border-radius:35px;box-shadow:0 20px 60px #163c3526}
 .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 @media(max-width:980px){.preview-toolbar{gap:12px}.preview-devices span{display:none}.original-link{font-size:13px}}
+@media(max-width:720px){
+ :root:not([data-mistr-look="original"]):not(:has(.preview-choice button[data-look="original"][aria-pressed="true"])){
+  --ms-radius-large:22px;--ms-radius-card:18px;--ms-radius-control:12px;
+  --ms-radius-media:12px;--ms-radius-dialog:22px;
+ }
+}
 @media(max-width:650px){.preview-toolbar{padding:9px 12px;gap:8px;flex-wrap:wrap}.preview-title{min-width:110px;flex:1}.preview-title strong{font-size:16px}.preview-title span{font-size:12px}.preview-choice{order:3;flex:1;justify-content:center}.preview-choice button{flex:1;min-height:38px;padding:7px 12px}.preview-devices{order:4}.preview-devices button{min-height:42px;padding:8px}.original-link{font-size:13px}.preview-stage[data-device=phone]{padding:8px 5px}.preview-stage[data-device=phone] .preview-frame{border-width:5px;border-radius:25px}}
 @media(prefers-reduced-motion:no-preference){.preview-choice button,.preview-devices button{transition:background .15s ease,box-shadow .15s ease}}
 @media print{body{display:block;height:auto;overflow:visible}.preview-toolbar{display:none}.preview-stage,.preview-frame,iframe{height:100vh;border:0!important;box-shadow:none!important}}
