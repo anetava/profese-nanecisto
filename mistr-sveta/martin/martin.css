@@ -1,0 +1,26 @@
+/* Martin-specific layout additions. Original visual system is reused. */
+.martin-source-page {max-width:1100px;padding-block:12px 48px;}
+.martin-source-page section {margin:24px 0;}
+.martin-source-page p,.martin-source-page li {line-height:1.6;max-width:85ch;}
+.martin-source-page ol {padding-left:24px;}
+.martin-source-page td,.martin-source-page th {vertical-align:top;}
+.martin-source-page .meta {font-size:14px;}
+
+.martin-context {align-items:center;gap:12px 24px;flex-wrap:wrap;padding-block:16px;}
+.martin-context>span {font-size:14px;}
+.martin-context label {display:flex;align-items:center;gap:10px;margin:0;font-size:14px;}
+.martin-context select {max-width:100%;width:auto;min-width:290px;min-height:44px;background:white;}
+.martin-area-intro {padding:16px 20px;}
+.martin-area-intro p {margin:5px 0;}
+.source-reference blockquote {margin:12px 0;padding:12px 16px;border-left:3px solid var(--mint);background:var(--mint-wash);font-size:1rem;overflow-wrap:anywhere;}
+.source-reference small {overflow-wrap:anywhere;}
+.source-reference blockquote p {margin:0;line-height:1.55;}
+html[data-mistr-look="friendly"] .martin-context select {border-radius:var(--ms-radius-control);}
+@media (max-width:650px) {
+ .martin-context {display:block;}
+ .martin-context>span {display:block;line-height:1.4;margin-bottom:10px;}
+ .martin-context label {display:block;}
+ .martin-context select {display:block;width:100%;min-width:0;margin-top:5px;}
+ .martin-area-intro {padding:13px;}
+ .footer {align-items:flex-start;flex-direction:column;padding-block:14px;}
+}

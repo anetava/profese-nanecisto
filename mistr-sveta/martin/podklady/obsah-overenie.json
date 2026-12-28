@@ -1,0 +1,51 @@
+{
+  "date": "2026-12-28",
+  "language": "sk",
+  "school": "Stredná odborná škola obchodu a služieb, Stavbárska 11, Martin",
+  "programs": [
+    {
+      "code": "6445 H",
+      "name": "Kuchár / kuchárka",
+      "source": "Vložený text (3).txt",
+      "publishedSource": "kuchar.txt",
+      "sha256": "9905578cd2bcab5e2854b70cee8534f4957e20a7e093a950cbede2494c03a8bd",
+      "developmentStatements": 31,
+      "keyOutcomes": 36,
+      "applicationCards": 44,
+      "areas": 7,
+      "practiceScenarios": 6,
+      "dictionaryEntries": 16,
+      "verifiedSourceReferences": 93
+    },
+    {
+      "code": "6444 H",
+      "name": "Čašník / servírka",
+      "source": "Vložený text (4).txt",
+      "publishedSource": "casnik.txt",
+      "sha256": "7f1479a14a7028027f82a43f6d6ba40c6a5d2c75eaca128543e05ba1483bc53f",
+      "developmentStatements": 30,
+      "keyOutcomes": 36,
+      "applicationCards": 41,
+      "areas": 7,
+      "practiceScenarios": 6,
+      "dictionaryEntries": 18,
+      "verifiedSourceReferences": 85
+    },
+    {
+      "code": "6323 K",
+      "name": "Hotelová akadémia",
+      "source": "Vložený text (2)(1).txt",
+      "publishedSource": "hotelova-akademia.txt",
+      "sha256": "8172c6d207a208918ee08d84dd74e88f46cb261cb9771d5871c50ff050e3ed35",
+      "developmentStatements": 37,
+      "keyOutcomes": 43,
+      "applicationCards": 49,
+      "areas": 9,
+      "practiceScenarios": 6,
+      "dictionaryEntries": 26,
+      "verifiedSourceReferences": 99
+    }
+  ],
+  "duplicate": "Vložený text(20261228-103357).txt differs from Vložený text (4).txt only by the terminal full stop.",
+  "validation": "All professional overview statements, specific profile duties and key outcomes are linked to complete quotations in the supplied source files. Application exercises are authored learning activities."
+}

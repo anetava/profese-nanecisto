@@ -17,8 +17,8 @@
     const pageFiles = { '': 'aplikace.html', 'profil-oboru': 'profil-oboru.html', 'archiv': 'archiv.html' };
     const filePages = Object.fromEntries(Object.entries(pageFiles).map(([key, file]) => [new URL(file, appBase).pathname, key]));
     const copy = {
-      cs: { original: 'Původní', friendly: 'Oblé rohy', desktop: 'Počítač', phone: 'Telefon', subtitle: 'Vzhled aplikace', lookGroup: 'Vzhled aplikace', deviceGroup: 'Velikost zobrazení', originalStatus: 'Zapnut původní vzhled.', friendlyStatus: 'Zapnut vzhled s oblými rohy.', desktopStatus: 'Zapnuto zobrazení na počítači.', phoneStatus: 'Zapnuto zobrazení telefonu.' },
-      sk: { original: 'Pôvodný', friendly: 'Oblé rohy', desktop: 'Počítač', phone: 'Telefón', subtitle: 'Vzhľad aplikácie', lookGroup: 'Vzhľad aplikácie', deviceGroup: 'Veľkosť zobrazenia', originalStatus: 'Zapnutý pôvodný vzhľad.', friendlyStatus: 'Zapnutý vzhľad s oblými rohmi.', desktopStatus: 'Zapnuté zobrazenie na počítači.', phoneStatus: 'Zapnuté zobrazenie telefónu.' }
+      cs: { original: 'Původní', friendly: 'Oblé rohy', desktop: 'Počítač', phone: 'Telefon', subtitle: 'Akademie hotelnictví a cestovního ruchu · Plzeň', lookGroup: 'Vzhled aplikace', deviceGroup: 'Velikost zobrazení', originalStatus: 'Zapnut původní vzhled.', friendlyStatus: 'Zapnut vzhled s oblými rohy.', desktopStatus: 'Zapnuto zobrazení na počítači.', phoneStatus: 'Zapnuto zobrazení telefonu.' },
+      sk: { original: 'Pôvodný', friendly: 'Oblé rohy', desktop: 'Počítač', phone: 'Telefón', subtitle: 'Akademie hotelnictví a cestovního ruchu · Plzeň', lookGroup: 'Vzhľad aplikácie', deviceGroup: 'Veľkosť zobrazenia', originalStatus: 'Zapnutý pôvodný vzhľad.', friendlyStatus: 'Zapnutý vzhľad s oblými rohmi.', desktopStatus: 'Zapnuté zobrazenie na počítači.', phoneStatus: 'Zapnuté zobrazenie telefónu.' }
     };
     let look = 'friendly';
     let device = 'desktop';
