@@ -37,9 +37,8 @@ async function run(){
        assert.equal(radius,shape==='original'?'0px':'8px',id+' '+shape+' radius '+radius);
       }
       if(!mobile){
-       await cards.first().hover();
-       await page.mouse.move(280,220);
-       await cards.first().hover();
+       await cards.first().locator('.ms-skill-photo').hover();
+       await page.waitForTimeout(420);
        const opacity=Number(await cards.first().locator('.ms-skill-photo-colour').evaluate(el=>getComputedStyle(el).opacity));
        assert.ok(opacity>.9,'No color reveal on hover '+id);
       }
