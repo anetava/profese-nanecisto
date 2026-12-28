@@ -22,6 +22,7 @@
   let dictionaryFilter = '', monthOffset = 0, modalKind = '', editingDate = '', recording = null, recordingRequest = false;
   let toastTimer, saveTimer, pendingStorage = false, importCandidate = null, invalidRaw = null, storageProblem = '', mediaBusy = false;
   let guide = null;
+  let preparationTopicId = '', preparationSkillId = '', preparationSearch = '', preparationHelp = false, journeyStage = 'preparation', journeyRecordId = '';
   const cached = new Map(), storageIssues = new Map(), storedVersions = new Map();
   const dateStamp = (d = new Date()) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
   const now = () => new Date().toISOString();
@@ -54,7 +55,7 @@
   const levelNames = ['S ukážkou a podporou', 'Samostatne', 'Vysvetliť a zlepšiť'];
   const statusLabels = {preparation:'Príprava', practice:'Na praxi', reflection:'Reflexia', pending:'Čaká na posúdenie', returned:'Na doplnenie', approved:'Lokálne potvrdené'};
   const stages = ['preparation', 'practice', 'reflection', 'pending', 'approved'];
-  const viewHashes = {path:'moja-cesta', day:'zmena', preparation:'priprava', planner:'planovac', journal:'dennik', portfolio:'portfolio', career:'karierna-mapa', dictionary:'slovnik', profile:'profil-odboru', teacher:'pedagog', leader:'vedenie'};
+  const viewHashes = {path:'moja-cesta', day:'zmena', preparation:'priprava', journey:'krok-praxe', planner:'planovac', journal:'dennik', portfolio:'portfolio', career:'karierna-mapa', dictionary:'slovnik', profile:'profil-odboru', teacher:'pedagog', leader:'vedenie'};
   const button = (action, label, value = '', cls = 'button', attrs = '') => '<button type="button" class="' + esc(cls) + '" data-ms-action="' + esc(action) + '" data-value="' + esc(value) + '" ' + attrs + '>' + esc(label) + '</button>';
   const linkButton = (page, label, cls = 'button') => button('go', label, page, cls);
   const title = (kicker, heading, body = '') => '<header class="page-title"><span class="ey">' + esc(kicker) + '</span><h1>' + esc(heading) + '</h1>' + (body ? '<p>' + esc(body) + '</p>' : '') + '</header>';
@@ -121,6 +122,89 @@
   function activePractice() {
     return model.practices.find(p => p.id === (selectedPracticeId || model.activePracticeId)) || [...model.practices].reverse().find(p => p.status !== 'approved') || model.practices.at(-1) || null;
   }
+  function resumePractice() {
+    const editable = p => p && ['preparation','practice','reflection','returned'].includes(p.status);
+    const selected = model.practices.find(p => p.id === (selectedPracticeId || model.activePracticeId));
+    return (editable(selected) ? selected : null) || [...model.practices].reverse().find(editable) || [...model.practices].reverse().find(p => p.status === 'pending') || null;
+  }
+  const journeyPractice = () => model.practices.find(p => p.id === journeyRecordId) || null;
+  function unfinishedForSkill(id) {
+    const records = [...model.practices].reverse().filter(p => p.competencyId === id);
+    return records.find(p => ['preparation','practice','reflection','returned'].includes(p.status)) || records.find(p => p.status === 'pending') || null;
+  }
+  function practiceTopics() {
+    return window.MartinPracticeTopics?.[program.id] || program.areas.map(a => ({id:a.id,title:a.title,description:a.intro || '',photo:a.photo,photoAlt:a.photoAlt,learnerPrompt:'Overte si s vyučujúcim, ktorú úlohu budete dnes nacvičovať.',competencyIds:program.competencies.filter(c => c.areaId === a.id).map(c => c.id)}));
+  }
+  const topicForSkill = id => practiceTopics().find(t => t.competencyIds.includes(id));
+  function openPreparation(topicId = '', skillId = '') {
+    if (!notRecording()) return;
+    preparationTopicId = practiceTopics().some(t => t.id === topicId) ? topicId : '';
+    preparationSkillId = skill(skillId) ? skillId : '';
+    if (preparationSkillId) preparationTopicId = topicForSkill(preparationSkillId)?.id || '';
+    preparationSearch = ''; preparationHelp = false;
+    go('preparation');
+  }
+  function nextPracticeHint(p) {
+    if (!p) return {text:'Vyberte činnosť, ktorú máte dnes zadanú. Potom si zvolíte jednu konkrétnu úlohu.',selector:'.ms-topic-card'};
+    if (p.status === 'preparation') {
+      const missing = p.preparation.checks.findIndex(value => !value);
+      if (missing >= 0) return {text:['Najprv si potvrďte, že poznáte dnešné zadanie. Ak ho ešte nemáte, spýtajte sa vyučujúceho.','Prejdite si s vyučujúcim bezpečný postup na pracovisku. Potom potvrďte druhý bod.','Overte si pomôcky a koho požiadate o pomoc. Potom potvrďte tretí bod.'][missing],selector:'[data-ms-precheck="' + missing + '"]'};
+      if (!p.preparation.note.trim() && !p.preparation.audio) return {text:'Zapíšte jednou vetou, čo chcete dnes zvládnuť. Môžete to aj nahrať hlasom.',selector:'[data-ms-note="preparation.note"]'};
+      return {text:'Príprava je vyplnená. Tlačidlom Dokončiť prípravu otvoríte vlastný zápis z práce.',selector:'[data-ms-action="practice-next"]'};
+    }
+    if (p.status === 'practice') return p.work.note.trim() || p.work.audio || p.work.photo
+      ? {text:'Máte zachytený postreh alebo doklad. Po skončení úlohy prejdite k reflexii.',selector:'[data-ms-action="practice-next"]'}
+      : {text:'Zachyťte, čo ste skutočne robili: krátkou poznámkou, hlasom alebo fotografiou vlastnej práce.',selector:'[data-ms-note="work.note"]'};
+    if (p.status === 'reflection' || p.status === 'returned') {
+      if (!p.reflection.success.trim() && !p.reflection.audio) return {text:'Napíšte jeden konkrétny výsledok, ktorý sa Vám podaril.',selector:'[data-ms-note="reflection.success"]'};
+      if (!p.reflection.next.trim()) return {text:'Doplňte jeden konkrétny krok, ktorý skúsite pri ďalšej praxi.',selector:'[data-ms-note="reflection.next"]'};
+      if (!p.reflection.selfLevel) return {text:'Vyberte, či ste úlohu zvládli s podporou, samostatne alebo ju viete aj vysvetliť.',selector:'[data-ms-note="reflection.selfLevel"]'};
+      return {text:p.status === 'returned' ? 'Porovnajte doplnenie so spätnou väzbou. Keď je hotové, záznam znova odovzdajte na posúdenie.' : 'Prečítajte si vlastný zápis. Keď vystihuje Vašu prácu, pripravte ho na posúdenie.',selector:'[data-ms-action="practice-submit"]'};
+    }
+    return {text:p.status === 'pending' ? 'Zápis čaká na posúdenie. Môžete si ho prezrieť alebo pripraviť ďalšiu úlohu.' : 'Doklad práce nájdete v portfóliu. Môžete si vybrať ďalšiu úlohu.',selector:'#martin-practice'};
+  }
+  function journeyContext() {
+    const p = view === 'journey' ? journeyPractice() : view === 'day' ? activePractice() : resumePractice() || activePractice();
+    return {view,programTitle:program.title,practice:p,skillTitle:p ? skill(p.competencyId)?.title || '' : '',selectedTopicTitle:practiceTopics().find(t => t.id === preparationTopicId)?.title || '',selectedSkillTitle:skill(preparationSkillId)?.title || '',journeyStage,hasUnfinished:!!resumePractice(),expanded:window.matchMedia('(min-width:1100px)').matches,nextHint:nextPracticeHint(p).text};
+  }
+  function studentLayout(body) {
+    const context = journeyContext(), locationLabel = window.MartinWayfinding?.location(context) || 'Moja prax';
+    const sidebar = window.MartinWayfinding?.render(context) || '';
+    return '<div class="ms-student-layout">' + sidebar + '<div class="ms-student-content"><nav class="ms-location" aria-label="Kde sa nachádzate">' + button('go','Moja cesta','path','text-link') + '<span aria-hidden="true">/</span><strong class="ms-location-current" aria-current="page">' + esc(locationLabel) + '</strong></nav><div class="ms-page-content">' + body + '</div></div></div>';
+  }
+  function updateJourney() {
+    const hint = document.querySelector('#ms-current-hint');
+    if (hint && view === 'day') hint.textContent = nextPracticeHint(activePractice()).text;
+    const old = root.querySelector('.ms-journey');
+    if (!old || !window.MartinWayfinding) return;
+    const expanded = !!old.querySelector('details')?.open;
+    old.outerHTML = window.MartinWayfinding.render({...journeyContext(),expanded});
+  }
+  function focusPracticeStep(p) {
+    const target = document.querySelector(nextPracticeHint(p).selector);
+    target?.focus({preventScroll:true}); target?.scrollIntoView({block:'center'});
+  }
+  function continueJourney() {
+    if (!notRecording()) return;
+    if (view === 'preparation') {
+      const target = document.querySelector(preparationSkillId ? '#ms-start-confirm' : '.ms-task-card, .ms-topic-card') || document.querySelector('#martin-prepare-search');
+      target?.focus({preventScroll:true}); target?.scrollIntoView({block:'center'}); return;
+    }
+    const p = view === 'journey' ? journeyPractice() : view === 'day' ? activePractice() : resumePractice();
+    if (!p) { openPreparation(preparationTopicId,preparationSkillId); return; }
+    if (p.status === 'approved') { go('portfolio'); return; }
+    selectedPracticeId = p.id; go('day');
+    focusPracticeStep(p);
+  }
+  function openJourneyStep(target) {
+    if (!notRecording() || !['choice','preparation','practice','reflection','review'].includes(target)) return;
+    if (target === 'choice') { openPreparation(); return; }
+    const p = view === 'preparation' ? null : view === 'journey' ? journeyPractice() : view === 'day' ? activePractice() : resumePractice() || activePractice();
+    if (p) selectedPracticeId = p.id;
+    const actual = p?.status === 'returned' ? 'reflection' : ['pending','approved'].includes(p?.status) ? 'review' : p?.status;
+    if (actual === target) { if (p.status === 'approved') go('portfolio'); else { go('day'); continueJourney(); } return; }
+    journeyStage = target; journeyRecordId = p?.id || ''; go('journey');
+  }
   const approved = id => model.practices.filter(p => p.status === 'approved' && (!id || p.competencyId === id));
   const maxLevel = id => Math.max(0, ...approved(id).map(p => p.level));
   const stageEditable = practice => role === 'student' && practice && !['pending','approved'].includes(practice.status);
@@ -145,11 +229,11 @@
   }
   function skillBody(c) {
     const level = Math.min(3,maxLevel(c.id) + 1), liked = model.favourites.includes(c.id);
-    const existing = [...model.practices].reverse().find(p => p.competencyId === c.id && p.status !== 'approved');
+    const existing = unfinishedForSkill(c.id);
     return '<div class="menu-body"><section class="skill-guide">' + photo(competencyPhoto(c)) + '<div><h3>Čo presne zvládnem</h3><p>' + esc(c.requirement || c.title) + '</p><h3>Na čo mi to je?</h3><p>' + esc(c.why || '') + '</p><h3>Ako na to</h3><ol>' + (c.steps || []).map(step => '<li>' + esc(step) + '</li>').join('') + '</ol></div></section><div class="menu-target"><span class="ey">Výsledok z profilu absolventa</span><h3>' + esc(c.title) + '</h3>' + (c.outcomes || []).map(text => '<p>' + esc(text) + '</p>').join('') + '</div><div class="menu-actions">' + button('start-practice',existing ? 'Pokračovať v nácviku' : 'Začať nácvik',c.id,'button primary') + button('favourite',liked ? '★ V obľúbených' : '☆ Pridať do obľúbených',c.id,'button','aria-pressed="' + liked + '"') + button('set-goal',model.goal === c.id ? 'Môj osobný cieľ' : 'Nastaviť ako osobný cieľ',c.id,'button') + '</div><details class="menu-detail-fold"><summary>Úrovne nácviku a pozorovanie pedagóga</summary><p>Tri úrovne sú metodika tejto aplikácie. Nie sú to ročníky štúdia ani klasifikačné stupne.</p>' + levelList(c,level) + '<h3>Čo pri nácviku sledujeme</h3><ul>' + checksFor(c).map(v => '<li>' + esc(v) + '</li>').join('') + '</ul><p><b>Doklad práce</b> · ' + esc(c.evidence || 'Zápis o predvedenej práci a spätná väzba pedagóga.') + '</p></details>' + sourceRefs(c) + (approved(c.id).length ? '<div class="menu-evidence"><b>V portfóliu · úroveň ' + maxLevel(c.id) + '/3</b><p>Lokálny záznam posúdenia v tomto prehliadači.</p>' + button('portfolio-skill','Otvoriť doklady práce',c.id,'text-link') + '</div>' : '') + '</div>';
   }
   function skillRow(c) {
-    const current = [...model.practices].reverse().find(p => p.competencyId === c.id && p.status !== 'approved');
+    const current = unfinishedForSkill(c.id);
     const level = maxLevel(c.id), tone = current ? current.status === 'returned' ? 'revision' : current.status === 'pending' ? 'pending' : 'current' : level ? 'approved' : 'neutral';
     const label = current ? statusLabels[current.status] : level ? 'Úroveň ' + level + '/3' : 'Na nácvik';
     const expanded = openSkillId === c.id;
@@ -176,9 +260,9 @@
     return '<section class="table-invite">' + photo(scenarioPhoto(scenario)) + '<div><span class="ticket-kicker">Nácvik pred praxou · ' + esc(program.title) + '</span><h2>' + esc(scenario.title) + '</h2></div>' + button('scenario',model.scenarios[scenario.id] ? 'Pokračovať v situácii →' : 'Vyskúšať situáciu →',scenario.id,'ticket-primary') + '</section>';
   }
   function passportIntro() {
-    const current = activePractice(), nextSkill = current && skill(current.competencyId);
+    const current = resumePractice(), nextSkill = current && skill(current.competencyId);
     const known = program.competencies.filter(c => maxLevel(c.id)).length;
-    return '<header class="menu-hero passport-cover"><div class="passport-identity"><span class="passport-kicker">Moje portfólio · Martin</span><h1>' + esc(currentName()) + '</h1><p class="passport-profession">' + esc(program.title) + ' <span>·</span> ' + esc(program.code) + (model.student.year ? ' · ' + esc(model.student.year) + '. ročník' : '') + '</p><p class="passport-goal">' + esc(program.goal || 'Krok za krokom k práci, ktorú viem predviesť a vysvetliť.') + '</p><p class="passport-target">V mojom lístku je ' + program.competencies.length + ' zručností na nácvik podľa profilu absolventa. Svoju prácu už viem doložiť pri ' + known + ' z nich.</p>' + linkButton('portfolio','Čo už môžem ukázať →','passport-link') + '</div><figure class="passport-photo">' + photo(programPhoto()) + '<figcaption>' + linkButton('career','Moja budúca práca →','future-link') + '</figcaption></figure></header><section class="next-shift"><div><span class="passport-kicker">' + esc(current ? dateLabel(current.day) + ' · ' + statusLabels[current.status] : 'Môj ďalší krok') + '</span><h2>' + esc(nextSkill ? nextSkill.title : 'Vyberiem si, čo si dnes vyskúšam.') + '</h2><p>' + esc(nextSkill ? tasksFor(nextSkill)[current.level - 1] : 'Otvorím oblasť, vyberiem zručnosť a uložím prvý vlastný zápis z praxe.') + '</p></div>' + (current ? linkButton('day','Otvoriť moju zmenu →','button primary') : button('browse-skills','Vybrať zručnosť →','','button primary')) + '</section>' + scenarioInvitation() + (model.goal && skill(model.goal) ? '<section class="personal-goal"><div><span class="passport-kicker">Môj osobný cieľ</span><h2>' + esc(skill(model.goal).title) + '</h2></div><div class="personal-goal-actions">' + button('skill','Otvoriť cieľ',model.goal,'button') + button('clear-goal','Odstrániť cieľ','','text-link') + '</div></section>' : '');
+    return '<header class="menu-hero passport-cover"><div class="passport-identity"><span class="passport-kicker">Moje portfólio · Martin</span><h1>' + esc(currentName()) + '</h1><p class="passport-profession">' + esc(program.title) + ' <span>·</span> ' + esc(program.code) + (model.student.year ? ' · ' + esc(model.student.year) + '. ročník' : '') + '</p><p class="passport-goal">' + esc(program.goal || 'Krok za krokom k práci, ktorú viem predviesť a vysvetliť.') + '</p><p class="passport-target">V mojom lístku je ' + program.competencies.length + ' zručností na nácvik podľa profilu absolventa. Svoju prácu už viem doložiť pri ' + known + ' z nich.</p>' + linkButton('portfolio','Čo už môžem ukázať →','passport-link') + '</div><figure class="passport-photo">' + photo(programPhoto()) + '<figcaption>' + linkButton('career','Moja budúca práca →','future-link') + '</figcaption></figure></header><section class="next-shift"><div><span class="passport-kicker">' + esc(current ? dateLabel(current.day) + ' · ' + statusLabels[current.status] : 'Môj ďalší krok') + '</span><h2>' + esc(nextSkill ? nextSkill.title : 'Vyberiem si, čo si dnes vyskúšam.') + '</h2><p>' + esc(nextSkill ? tasksFor(nextSkill)[current.level - 1] : 'Vyberiem činnosť podľa zadania. Sprievodca mi ukáže úlohu, prípravu a ďalší krok.') + '</p></div>' + (current ? linkButton('day','Otvoriť moju zmenu →','button primary') : button('preparation-home','Vybrať dnešnú činnosť →','','button primary')) + '</section>' + scenarioInvitation() + (model.goal && skill(model.goal) ? '<section class="personal-goal"><div><span class="passport-kicker">Môj osobný cieľ</span><h2>' + esc(skill(model.goal).title) + '</h2></div><div class="personal-goal-actions">' + button('skill','Otvoriť cieľ',model.goal,'button') + button('clear-goal','Odstrániť cieľ','','text-link') + '</div></section>' : '');
   }
   function acceptsSkill(c) {
     if (menuFilter === 'confirmed') return maxLevel(c.id) > 0;
@@ -197,11 +281,53 @@
     return (guide?.homeMarkup() || '') + '<div class="menu-page">' + passportIntro() + skillShelf() + skillMap() + '<div class="menu-controls" id="martin-skills"><h2>Môj lístok zručností</h2><div class="menu-filters" role="group" aria-label="Zobraziť zručnosti">' + [['all','Všetko'],['professional','Odborné'],['key','Kľúčové'],['confirmed','Potvrdené']].map(([value,label]) => button('filter-skills',label,value,'choice','aria-pressed="' + (menuFilter === value) + '"')).join('') + '</div></div><div class="chapter-grid">' + (groups || '<p>Zatiaľ tu nie je zručnosť s lokálnym potvrdením.</p>') + '</div><details class="menu-detail-fold menu-program"><summary>Profil absolventa a oblasti prípravy</summary><p>' + esc(program.profile.intro || '') + '</p>' + moduleOverview() + linkButton('profile','Otvoriť celé pôvodné znenie a zdroje →','text-link') + '</details></div>';
   }
 
+  function findPreparationSkills(query) {
+    const stop = new Set(['na','do','pri','som','idem','budem','chcem','prosim','potrebujem','najdi','robit','ukaz','mi']);
+    const tokens = normalize(query).replace(/[^a-z0-9 ]/g,' ').split(/\s+/).filter(t => t.length > 1 && !stop.has(t)).map(t => t.replace(/(?:ami|och|om|ov|ia|ie|iu|ou|a|u|y|e|i)$/,''));
+    if (!tokens.length) return [];
+    return program.competencies.map(c => {
+      const titleText = normalize(c.title), haystack = normalize([c.title,c.requirement,c.why,...(c.steps || [])].join(' '));
+      const matches = tokens.filter(t => haystack.includes(t)).length;
+      return {c,score:matches === tokens.length ? 1 + tokens.filter(t => titleText.includes(t)).length * 5 : 0};
+    }).filter(row => row.score).sort((a,b) => b.score - a.score).map(row => row.c);
+  }
+  function preparationResults() {
+    const topic = practiceTopics().find(t => t.id === preparationTopicId);
+    if (!preparationSearch.trim() && !topic) return '<div class="ms-topic-grid">' + practiceTopics().map(t => '<button type="button" class="ms-topic-card" data-ms-action="prepare-topic" data-value="' + esc(t.id) + '">' + photo({src:t.photo,alt:t.photoAlt}) + '<span class="ey">' + t.competencyIds.length + ' možností</span><h2>' + esc(t.title) + '</h2><p>' + esc(t.description) + '</p><span class="ms-card-action">Vybrať činnosť</span></button>').join('') + '</div>';
+    const skills = preparationSearch.trim() ? findPreparationSkills(preparationSearch).filter(c => !topic || topic.competencyIds.includes(c.id)) : topic.competencyIds.map(skill).filter(Boolean);
+    const heading = preparationSearch.trim() ? (topic ? topic.title + ' · výsledky hľadania' : 'Úlohy podľa Vášho zadania') : topic.title;
+    const hint = preparationSearch.trim() ? 'Vyberte úlohu, ktorá zodpovedá tomu, čo Vám zadali.' : topic.learnerPrompt;
+    return '<div class="ms-topic-heading">' + button('preparation-home','Všetky činnosti','','text-link') + '<h2>' + esc(heading) + '</h2><p>' + esc(hint || '') + '</p></div><p id="ms-prep-result-count" class="meta" role="status">' + (skills.length ? 'Možnosti · ' + skills.length : 'Takúto úlohu sa nepodarilo nájsť.') + '</p>' + (skills.length ? '<div class="ms-task-grid">' + skills.map(c => '<button type="button" class="ms-task-card" data-ms-action="prepare-skill" data-value="' + esc(c.id) + '"><span class="ey">' + esc(topicForSkill(c.id)?.title || 'Úloha na praxi') + '</span><h3>' + esc(c.title) + '</h3><p>' + esc(c.why || tasksFor(c)[0]) + '</p><span class="ms-card-action">Pozrieť úlohu a prípravu</span></button>').join('') + '</div>' : '<div class="ms-help-card"><h3>Skúsime to jednoduchšie</h3><p>Použite jedno slovo zo zadania, napríklad „rezervácia“, „hygiena“ alebo „cena“. Môžete sa vrátiť aj k činnostiam.</p>' + button('preparation-home','Vybrať činnosť','','button primary') + '</div>');
+  }
+  function preparationHelpMarkup() {
+    const scenario = (program.scenarios || [])[0];
+    return '<div class="ms-help-grid"><section class="ms-help-card"><span class="ey">Ešte nemám zadanie</span><h2>Neviem, čo si vybrať</h2><p>Začneme tým, čo si overiť u vyučujúceho.</p>' + button('prepare-help','Pomôcť s prvým krokom','','button') + '</section>' + (scenario ? '<section class="ms-help-card"><span class="ey">Krátky nácvik</span><h2>Najprv si to vyskúšam</h2><p>' + esc(scenario.title) + '</p>' + button('scenario','Otvoriť cvičnú situáciu',scenario.id,'button') + '</section>' : '') + '</div><details class="ms-inline-help" id="ms-prep-help"' + (preparationHelp ? ' open' : '') + '><summary>Čo robiť, keď zadanie ešte nepoznám?</summary><p>Nemusíte vyberať náhodne. Spýtajte sa učiteľa alebo inštruktora:</p><ol><li>Čo budem dnes robiť?</li><li>Čo mám na konci vedieť ukázať alebo vysvetliť?</li><li>Aké pomôcky a bezpečnostné pokyny potrebujem?</li></ol><p>Keď dostanete odpoveď, vyberte zodpovedajúcu činnosť. Tlačidlom Pomôž mi nájsť môžete vyhľadať aj konkrétne slovo zo zadania.</p>' + button('guide-open','Nájsť podľa môjho zadania','','button') + '</details>';
+  }
   function preparationPage() {
-    const p = activePractice(), current = p && p.status !== 'approved' ? p : null;
-    const overview = current ? '<section class="ms-preparation-overview"><span class="ey">' + esc(dateLabel(current.day)) + ' · ' + esc(statusLabels[current.status]) + '</span><h2>' + esc(skill(current.competencyId).title) + '</h2><p>' + esc(tasksFor(skill(current.competencyId))[current.level-1]) + '</p><h3>Môj cieľ pred praxou</h3><p>' + esc(current.preparation.note || 'Cieľ ešte nie je zapísaný. Doplňte ho v príprave na zmenu.') + '</p><ul>' + ['Poznám cieľ a zadanie.','Prešiel/prešla som si bezpečný postup.','Mám pomôcky a viem si vypýtať pomoc.'].map((text,index) => '<li>' + (current.preparation.checks[index] ? '✓ ' : '○ ') + esc(text) + '</li>').join('') + linkButton('day',current.status === 'preparation' ? 'Pokračovať v príprave' : 'Otvoriť môj zápis z praxe','button primary') + '</section>' : '';
-    const selection = '<section class="ms-preparation-select"><h2>' + (current ? 'Pripraviť ďalšiu úlohu' : 'Čo budete dnes nacvičovať?') + '</h2><p>Vyberte zručnosť podľa zadania na praxi. Otvorí sa príprava s cieľom, pomôckami a bezpečným postupom.</p><label for="martin-prepare-skill">Dnešná zručnosť<select id="martin-prepare-skill"><option value="">Vyberte zručnosť</option>' + program.areas.map(a => '<optgroup label="' + esc(a.title) + '">' + program.competencies.filter(c => c.areaId === a.id).map(c => '<option value="' + esc(c.id) + '">' + esc(c.title) + '</option>').join('') + '</optgroup>').join('') + '</select></label><div class="actions">' + button('prepare-selected','Otvoriť prípravu','','button primary') + button('guide-open','Pomôcť nájsť zručnosť','','button') + '</div></section>';
-    return title(program.title,'Príprava na prax',current ? 'Tu sa môžete vrátiť k príprave bez zmeny stavu rozpracovanej práce.' : 'Najprv vyberte dnešnú úlohu. Každý krok má svoje miesto.') + overview + selection;
+    const selected = skill(preparationSkillId), topic = topicForSkill(preparationSkillId);
+    if (selected) {
+      const existing = unfinishedForSkill(selected.id);
+      const level = existing?.level || Math.min(3,maxLevel(selected.id) + 1);
+      return '<header class="ms-start-header"><span class="ey">Vybraná úloha · ' + esc(topic?.title || program.title) + '</span><h1>' + esc(selected.title) + '</h1><p>Prejdite si zadanie. Keď zodpovedá Vašej praxi, otvorte prípravu.</p></header><div class="ms-start-actions">' + button('prepare-topic','Späť k možnostiam',topic?.id || '','text-link') + '</div><section class="ms-task-detail"><figure>' + photo(competencyPhoto(selected)) + '<figcaption>' + esc(program.title) + '</figcaption></figure><div><span class="ey">' + esc(levelNames[level-1]) + '</span><h2>Čo budete robiť</h2><p>' + esc(tasksFor(selected)[level-1]) + '</p><h3>Ako začať</h3><ol class="ms-task-checklist">' + (selected.steps || []).map(s => '<li>' + esc(s) + '</li>').join('') + '</ol></div></section><div class="ms-context-cards"><section class="ms-help-card"><h2>Čo si pripraviť</h2><p>' + esc(topic?.learnerPrompt || 'S vyučujúcim si potvrďte zadanie, pomôcky a bezpečný postup.') + '</p><p>' + (existing?.status === 'pending' ? 'Tento záznam už čaká na posúdenie. Môžete si prezrieť, čo ste odovzdali.' : existing && existing.status !== 'preparation' ? 'K tejto úlohe už máte zápis. Pokračujete tam, kde ste skončili.' : 'V ďalšom kroku si zapíšete vlastný cieľ a prejdete tri body prípravy.') + '</p></section><section class="ms-help-card"><h2>Čo na konci ukážete</h2><p>' + esc(selected.evidence || 'Vlastný zápis a doklad práce podľa zadania.') + '</p><details class="ms-inline-help"><summary>Podľa čoho si skontrolujem výsledok?</summary><ul>' + checksFor(selected).map(s => '<li>' + esc(s) + '</li>').join('') + '</ul></details></section></div><div class="ms-start-actions">' + button('start-practice',existing ? (existing.status === 'pending' ? 'Prezrieť odovzdaný zápis' : 'Pokračovať v tejto úlohe') : 'Túto úlohu mám zadanú · otvoriť prípravu',selected.id,'button primary','id="ms-start-confirm"') + button('prepare-topic','Vybrať inú úlohu',topic?.id || '','button') + '</div>' + (existing ? '<p class="meta">Už máte záznam z ' + esc(dateLabel(existing.day)) + ' · ' + esc(statusLabels[existing.status]) + '.</p>' : '') + sourceRefs(selected);
+    }
+    const current = resumePractice(), planned = model.calendar[dateStamp()];
+    const contextCards = (current || planned) && !preparationTopicId && !preparationSearch.trim() ? '<div class="ms-context-cards">' + (current ? '<section class="ms-resume-card"><span class="ey">' + (current.status === 'pending' ? 'Čaká na posúdenie' : 'Rozpracovaná úloha') + ' · ' + esc(dateLabel(current.day)) + '</span><h2>' + esc(skill(current.competencyId).title) + '</h2><p>' + esc(nextPracticeHint(current).text) + '</p>' + button('resume-practice',current.status === 'pending' ? 'Prezrieť odovzdaný zápis' : 'Pokračovať tam, kde som skončil/a',current.id,'button primary') + '</section>' : '') + (planned ? '<section class="ms-resume-card"><span class="ey">Váš dnešný plán</span><h2>' + esc(planned.title) + '</h2><p>' + esc(planned.place || 'Termín máte uložený v plánovači.') + '</p>' + (planned.competencyId && skill(planned.competencyId) ? button('prepare-skill','Pripraviť úlohu z plánu',planned.competencyId,'button') : button('plan-edit','Otvoriť dnešný plán',dateStamp(),'button')) + '</section>' : '') + (!!current !== !!planned ? '<section class="ms-help-card ms-choice-shortcut"><span class="ey">Dnešné zadanie</span><h2>Vybrať si ďalšiu úlohu</h2><p>Otvorte činnosť z kariet nižšie. Ukážem Vám konkrétne úlohy a pomôžem s prípravou.</p>' + button('journey-current','Prejsť k výberu činnosti','','button') + '</section>' : '') + '</div>' : '';
+    return '<header class="ms-start-header"><span class="ey">Začiatok praxe · ' + esc(program.title) + '</span><h1>' + (preparationTopicId ? 'Vyberte jednu úlohu' : 'Čo budete dnes robiť?') + '</h1><p>' + (preparationTopicId ? 'Otvorte úlohu podľa zadania. Uvidíte postup aj to, čo si pripraviť.' : 'Vyberte činnosť, ktorú máte zadanú. Potom Vám ukážem úlohy a pomôžem s prípravou.') + '</p></header>' + contextCards + '<div class="ms-start-tools"><label for="martin-prepare-search">' + (preparationTopicId ? 'Vyhľadať úlohu v tejto činnosti' : 'Poznáte slovo zo zadania?') + '</label><input id="martin-prepare-search" type="search" maxlength="160" placeholder="Napríklad rezervácia, hygiena alebo cena" aria-controls="ms-prep-results" value="' + esc(preparationSearch) + '"></div><section id="ms-prep-results" aria-label="Činnosti a úlohy na výber">' + preparationResults() + '</section>' + preparationHelpMarkup();
+  }
+  function journeyPage() {
+    const p = journeyPractice(), labels = {preparation:'Príprava pred praxou',practice:'Zápis počas praxe',reflection:'Čo si z praxe odnášam',review:'Posúdenie a portfólio'};
+    const descriptions = {
+      preparation:'Potvrdíte si zadanie a bezpečný postup. Jednou vetou si zapíšete, čo chcete zvládnuť.',
+      practice:'Zachytíte, čo ste skutočne robili. Môžete pridať vlastný postreh, fotografiu alebo hlasový záznam.',
+      reflection:'Po práci sa vrátite k cieľu. Zapíšete, čo sa podarilo, čo chcete zlepšiť a čo skúsite nabudúce.',
+      review:'Dokončený zápis pripravíte na posúdenie. Po lokálnom potvrdení nájdete doklad práce v portfóliu.'
+    };
+    let saved = '';
+    if (p && journeyStage === 'preparation' && (p.preparation.note || p.preparation.audio || p.preparation.checks.some(Boolean))) saved = '<h3>Vaša uložená príprava</h3><p>' + esc(p.preparation.note || (p.preparation.audio ? 'Cieľ je zachytený hlasom.' : 'Vlastný cieľ ešte nie je zapísaný.')) + '</p><ul>' + ['Poznám cieľ a zadanie.','Prešiel/prešla som si bezpečný postup.','Mám pomôcky a viem si vypýtať pomoc.'].map((s,i) => '<li>' + (p.preparation.checks[i] ? '✓ ' : '○ ') + esc(s) + '</li>').join('') + '</ul>' + mediaMarkup({audio:p.preparation.audio});
+    if (p && journeyStage === 'practice' && (p.work.note || p.work.audio || p.work.photo)) saved = '<h3>Váš zápis z práce</h3><p>' + esc(p.work.note || 'Priebeh práce je zachytený priloženým dokladom.') + '</p>' + mediaMarkup(p.work);
+    if (p && journeyStage === 'reflection' && (p.reflection.success || p.reflection.next || p.reflection.audio)) saved = '<h3>Vaša reflexia</h3><p>' + esc(p.reflection.success) + '</p><p>' + esc(p.reflection.next) + '</p>' + mediaMarkup({audio:p.reflection.audio});
+    if (p && journeyStage === 'review' && p.reviews.length) saved = reviewRead(p);
+    return '<header class="ms-start-header"><span class="ey">Mapa praxe · prehľad kroku</span><h1>' + esc(labels[journeyStage]) + '</h1><p>' + esc(descriptions[journeyStage]) + '</p></header><div class="ms-context-cards"><section class="ms-help-card"><h2>' + (saved ? 'Čo už máte uložené' : 'Čo tu bude nasledovať') + '</h2>' + (saved || '<p>Tento krok zatiaľ nemá vlastný zápis. Aplikácia Vás k nemu privedie po dokončení predchádzajúcich krokov.</p>') + '</section><section class="ms-help-card"><span class="ey">Váš ďalší krok</span><h2>' + esc(p ? statusLabels[p.status] : 'Vybrať dnešnú úlohu') + '</h2><p>' + esc(nextPracticeHint(p).text) + '</p>' + button(p ? 'journey-current' : 'preparation-home',p ? (p.status === 'approved' ? 'Pozrieť portfólio' : p.status === 'pending' ? 'Prezrieť odovzdaný zápis' : 'Pokračovať v rozpracovanom kroku') : 'Vybrať činnosť','','button primary') + (p ? button('preparation-home','Pripraviť ďalšiu úlohu','','text-link') : '') + '</section></div>';
   }
 
   function runGuideAction(action) {
@@ -210,17 +336,20 @@
     const id = action.targetId;
     if (action.intent === 'program') { if (!programById(id)) return false; if (id === program.id) go('path'); else switchProgram(id); return true; }
     if (action.intent === 'skill') {
-      if (id) { if (!skill(id)) return false; openSkill(id); }
-      else { go('path'); document.querySelector('#martin-skills')?.scrollIntoView({block:'start'}); document.querySelector('.chapter-tile > summary')?.focus({preventScroll:true}); }
+      if (id) { if (!skill(id)) return false; openPreparation('',id); }
+      else openPreparation();
       return true;
     }
     if (action.intent === 'scenario') { if (!(program.scenarios || []).some(s => s.id === id)) return false; scenarioId = id; go('scenario'); return true; }
     if (action.intent === 'profile' && id === 'student') { editProfile(); return true; }
     if (action.intent === 'day' || action.intent === 'preparation') {
-      const current = activePractice();
-      if (!current || current.status === 'approved') go('preparation');
-      else if (action.intent === 'day' || current.status === 'preparation') go('day');
-      else go('preparation');
+      const current = resumePractice();
+      if (!current) openPreparation();
+      else {
+        selectedPracticeId = current.id;
+        if (action.intent === 'day' || current.status === 'preparation') go('day');
+        else { journeyStage = 'preparation'; journeyRecordId = current.id; go('journey'); }
+      }
       return true;
     }
     if (['path','journal','planner','portfolio','career','dictionary','profile'].includes(action.intent)) {
@@ -256,6 +385,15 @@
   function reviewRead(practice) {
     return practice.reviews.map(review => '<div class="entry review"><b>' + (review.result === 'approved' ? 'Lokálne potvrdenie' : 'Vrátené na doplnenie') + '</b><p>' + esc(review.comment) + '</p><small>' + esc(review.reviewer) + ' · ' + esc(dateLabel(review.date)) + ' · ukážka postupu bez overenia identity</small></div>').join('');
   }
+  function writingHelp(section) {
+    const prompts = {
+      preparation:['Stačí jedna konkrétna veta o dnešnej úlohe.','Dnes sa naučím…','Pri postupe si skontrolujem…','Ak si nebudem istý/istá, požiadam o pomoc…'],
+      work:['Zachyťte skutočný priebeh práce. Stačí krátky postreh.','Mojou úlohou bolo…','Postupoval/a som takto…','Overil/a som si… / Pomoc som potreboval/a pri…'],
+      reflection:['Vráťte sa k svojmu cieľu. Pomenujte výsledok a jeden ďalší krok.','Podarilo sa mi… Viem to ukázať na…','Ešte si potrebujem precvičiť…','Nabudúce skúsim konkrétne…']
+    };
+    const [intro,...lines] = prompts[section];
+    return '<details class="ms-inline-help ms-writing-help"><summary>Neviete, ako začať zápis?</summary><p>' + esc(intro) + '</p><ul>' + lines.map(line => '<li>' + esc(line) + '</li>').join('') + '</ul><p>Doplňte vlastnú skúsenosť. Nemusíte písať dlhý text.</p></details>';
+  }
   function practiceForm(practice) {
     const c = skill(practice.competencyId), editable = stageEditable(practice), disabled = editable ? '' : ' disabled';
     const section = practice.status === 'preparation' ? 'preparation' : practice.status === 'practice' ? 'work' : 'reflection';
@@ -264,20 +402,20 @@
     const teacherFeedback = practice.status === 'returned' ? reviewRead(practice) : '';
     let fields = '';
     if (section === 'preparation') {
-      fields = '<div class="field"><h2>Predtým, než začnem</h2>' + preChecks.map((text,i) => '<label class="check"><input type="checkbox" data-ms-precheck="' + i + '"' + (practice.preparation.checks[i] ? ' checked' : '') + disabled + '> ' + esc(text) + '</label>').join('') + '<label>Môj dnešný cieľ<textarea data-ms-note="preparation.note" maxlength="6000" placeholder="Čo chcem dnes predviesť a na čo si dám pozor?"' + disabled + '>' + esc(practice.preparation.note) + '</textarea></label>' + recordingControls('preparation',practice.preparation) + '</div><div class="actions">' + button('practice-next','Dokončiť prípravu →','practice','button primary',editable ? '' : 'disabled') + '</div>';
+      fields = '<div class="field"><h2>Predtým, než začnem</h2><p>Potvrďte tri body, ktoré ste si overili. Potom si zapíšte svoj dnešný cieľ.</p>' + preChecks.map((text,i) => '<label class="check"><input type="checkbox" data-ms-precheck="' + i + '"' + (practice.preparation.checks[i] ? ' checked' : '') + disabled + '> ' + esc(text) + '</label>').join('') + '<label>Môj dnešný cieľ<textarea data-ms-note="preparation.note" maxlength="6000" placeholder="Čo chcem dnes predviesť a na čo si dám pozor?"' + disabled + '>' + esc(practice.preparation.note) + '</textarea></label>' + writingHelp('preparation') + recordingControls('preparation',practice.preparation) + '</div><div class="actions">' + button('practice-next','Dokončiť prípravu →','practice','button primary',editable ? '' : 'disabled') + '</div>';
     } else if (section === 'work') {
-      fields = '<div class="focus-recall"><b>Môj cieľ pred praxou</b><p>' + esc(practice.preparation.note) + '</p></div><div class="field"><h2>Čo práve robím</h2><p>' + esc(tasksFor(c)[practice.level - 1]) + '</p><label>Vlastný postreh<textarea data-ms-note="work.note" maxlength="6000" placeholder="Aký postup som zvolil/a? Čo sa zmenilo alebo s čím som potreboval/a pomoc?"' + disabled + '>' + esc(practice.work.note) + '</textarea></label>' + recordingControls('work',practice.work) + '<label class="file-pick">Pripojiť fotografiu vlastnej práce<input type="file" data-ms-photo accept="image/jpeg,image/png,image/webp"' + disabled + '></label><small>Doklad vlastnej práce bez osobných údajov hostí.</small>' + mediaMarkup({photo:practice.work.photo,evidenceLabel:practice.work.evidenceLabel}) + (practice.work.photo ? button('photo-remove','Odobrať fotografiu','','text-link') : '') + '<label>Čo doklad ukazuje<input type="text" data-ms-note="work.evidenceLabel" maxlength="300" value="' + esc(practice.work.evidenceLabel) + '"' + disabled + '></label></div><div class="actions">' + button('practice-next','Prejsť k reflexii →','reflection','button primary',editable ? '' : 'disabled') + button('practice-stage','Doplniť prípravu','preparation','text-link') + '</div>';
+      fields = '<div class="focus-recall"><b>Môj cieľ pred praxou</b><p>' + esc(practice.preparation.note) + '</p></div><div class="field"><h2>Čo práve robím</h2><p>' + esc(tasksFor(c)[practice.level - 1]) + '</p><label>Vlastný postreh<textarea data-ms-note="work.note" maxlength="6000" placeholder="Aký postup som zvolil/a? Čo sa zmenilo alebo s čím som potreboval/a pomoc?"' + disabled + '>' + esc(practice.work.note) + '</textarea></label>' + writingHelp('work') + recordingControls('work',practice.work) + '<label class="file-pick">Pripojiť fotografiu vlastnej práce<input type="file" data-ms-photo accept="image/jpeg,image/png,image/webp"' + disabled + '></label><small>Doklad vlastnej práce bez osobných údajov hostí.</small>' + mediaMarkup({photo:practice.work.photo,evidenceLabel:practice.work.evidenceLabel}) + (practice.work.photo ? button('photo-remove','Odobrať fotografiu','','text-link') : '') + '<label>Čo doklad ukazuje<input type="text" data-ms-note="work.evidenceLabel" maxlength="300" value="' + esc(practice.work.evidenceLabel) + '"' + disabled + '></label></div><div class="actions">' + button('practice-next','Prejsť k reflexii →','reflection','button primary',editable ? '' : 'disabled') + button('practice-stage','Doplniť prípravu','preparation','text-link') + '</div>';
     } else {
-      fields = teacherFeedback + '<div class="focus-recall"><b>Môj pôvodný cieľ</b><p>' + esc(practice.preparation.note) + '</p></div><div class="field"><h2>Čo si vezmem z tejto zmeny</h2><label>Čo sa mi podarilo<textarea data-ms-note="reflection.success" maxlength="6000"' + disabled + '>' + esc(practice.reflection.success) + '</textarea></label><label>Čo potrebujem zmeniť alebo dotrénovať<textarea data-ms-note="reflection.improve" maxlength="6000"' + disabled + '>' + esc(practice.reflection.improve) + '</textarea></label><label>Čo skúsim nabudúce<textarea data-ms-note="reflection.next" maxlength="6000"' + disabled + '>' + esc(practice.reflection.next) + '</textarea></label><label>Ako vnímam svoj výkon<select data-ms-note="reflection.selfLevel"' + disabled + '><option value="">Vyberiem si hodnotenie</option>' + levelNames.map((text,i) => '<option value="' + (i + 1) + '"' + (String(i + 1) === practice.reflection.selfLevel ? ' selected' : '') + '>' + esc(text) + '</option>').join('') + '</select></label>' + recordingControls('reflection',practice.reflection) + '</div><div class="actions">' + button('practice-submit','Odovzdať na posúdenie →','','button primary',editable ? '' : 'disabled') + button('practice-stage','Doplniť priebeh práce','practice','text-link') + '</div>';
+      fields = teacherFeedback + '<div class="focus-recall"><b>Môj pôvodný cieľ</b><p>' + esc(practice.preparation.note) + '</p></div><div class="field"><h2>Čo si vezmem z tejto zmeny</h2><p>Uveďte jeden výsledok a jeden ďalší krok. Pole o dotrénovaní môžete doplniť podľa potreby.</p>' + writingHelp('reflection') + '<label>Čo sa mi podarilo<textarea data-ms-note="reflection.success" maxlength="6000"' + disabled + '>' + esc(practice.reflection.success) + '</textarea></label><label>Čo potrebujem zmeniť alebo dotrénovať<textarea data-ms-note="reflection.improve" maxlength="6000"' + disabled + '>' + esc(practice.reflection.improve) + '</textarea></label><label>Čo skúsim nabudúce<textarea data-ms-note="reflection.next" maxlength="6000"' + disabled + '>' + esc(practice.reflection.next) + '</textarea></label><label>Ako vnímam svoj výkon<select data-ms-note="reflection.selfLevel"' + disabled + '><option value="">Vyberiem si hodnotenie</option>' + levelNames.map((text,i) => '<option value="' + (i + 1) + '"' + (String(i + 1) === practice.reflection.selfLevel ? ' selected' : '') + '>' + esc(text) + '</option>').join('') + '</select></label>' + recordingControls('reflection',practice.reflection) + '</div><div class="actions">' + button('practice-submit','Odovzdať na posúdenie →','','button primary',editable ? '' : 'disabled') + button('practice-stage','Doplniť priebeh práce','practice','text-link') + '</div>';
     }
-    return '<div class="note-layout"><div class="formbody">' + fields + '</div><aside class="form-aside">' + photo(competencyPhoto(c),'note-pic') + '<h2>' + esc(c.title) + '</h2><p>' + esc(tasksFor(c)[practice.level - 1]) + '</p><h3>Čo pri nácviku sledujeme</h3><ul>' + checksFor(c).map(text => '<li>' + esc(text) + '</li>').join('') + '</ul><p>' + esc(c.evidence || '') + '</p>' + sourceRefs(c) + '</aside></div>';
+    return '<div class="note-layout"><div class="formbody"><div class="ms-step-support"><strong>Teraz stačí</strong><p id="ms-current-hint" role="status">' + esc(nextPracticeHint(practice).text) + '</p></div>' + fields + '</div><aside class="form-aside">' + photo(competencyPhoto(c),'note-pic') + '<h2>' + esc(c.title) + '</h2><p>' + esc(tasksFor(c)[practice.level - 1]) + '</p><h3>Čo pri nácviku sledujeme</h3><ul>' + checksFor(c).map(text => '<li>' + esc(text) + '</li>').join('') + '</ul><p>' + esc(c.evidence || '') + '</p>' + sourceRefs(c) + '</aside></div>';
   }
   function dayPage() {
     const current = activePractice();
-    if (!current) return title(program.title,'Moja prvá zmena','Najskôr si vyberiem zručnosť z môjho lístka. Každý odbor má vlastné zápisy a prázdny osobný pokrok.') + linkButton('path','Vybrať zručnosť','button primary') + scenarioInvitation();
+    if (!current) return preparationPage();
     const c = skill(current.competencyId), index = current.status === 'returned' ? 2 : stages.indexOf(current.status);
     const description = {preparation:'Pripravím sa na dohodnutú úlohu a bezpečný postup.',practice:'Predvediem prácu a zachytím vlastný postreh alebo doklad.',reflection:'Vrátim sa k svojmu cieľu a zvolím ďalší krok.',pending:'Zápis je pripravený na posúdenie predvedeného výkonu.',returned:'Doplním prácu podľa spätnej väzby.',approved:'Svoju prácu už viem doložiť v portfóliu.'};
-    return '<div class="shift-meta"><strong>' + esc(currentName()) + ' <span>/</span> ' + esc(program.title) + '</strong><span>' + esc(dateLabel(current.day)) + ' · úroveň ' + current.level + '/3</span></div><section class="shift-hero"><div class="shift-story"><div class="shift-kicker"><i></i>' + esc(statusLabels[current.status]) + '</div><h1>' + esc(c.title) + '</h1><p>' + esc(description[current.status]) + '</p><div class="shift-action">' + button('focus-practice','Otvoriť môj zápis ↓','','button primary') + '</div></div><figure class="shift-visual">' + photo(competencyPhoto(c)) + '<figcaption>' + esc(c.title) + '</figcaption></figure></section><ol class="shift-ribbon" aria-label="Priebeh zmeny">' + ['Pred zmenou','Na praxi','Po zmene'].map((text,i) => '<li' + (Math.min(2,index) === i ? ' aria-current="step"' : '') + '><span aria-hidden="true">' + (index > i ? '✓' : i + 1) + '</span>' + text + '</li>').join('') + '</ol><section id="martin-practice" tabindex="-1">' + practiceForm(current) + '</section><details class="menu-detail-fold"><summary>Moje zmeny · ' + model.practices.length + '</summary>' + [...model.practices].reverse().map(p => button('open-practice',dateLabel(p.day) + ' · ' + skill(p.competencyId).title + ' · ' + statusLabels[p.status],p.id,'button')).join(' ') + '</details>';
+    return '<div class="shift-meta"><strong>' + esc(currentName()) + ' <span>/</span> ' + esc(program.title) + '</strong><span>' + esc(dateLabel(current.day)) + ' · úroveň ' + current.level + '/3</span></div><section class="shift-hero"><div class="shift-story"><div class="shift-kicker"><i></i>' + esc(statusLabels[current.status]) + '</div><h1>' + esc(c.title) + '</h1><p>' + esc(description[current.status]) + '</p><div class="shift-action">' + button('journey-current','Pokračovať v tomto kroku ↓','','button primary') + '</div></div><figure class="shift-visual">' + photo(competencyPhoto(c)) + '<figcaption>' + esc(c.title) + '</figcaption></figure></section><ol class="shift-ribbon" aria-label="Priebeh zmeny">' + ['Pred zmenou','Na praxi','Po zmene'].map((text,i) => '<li' + (Math.min(2,index) === i ? ' aria-current="step"' : '') + '><span aria-hidden="true">' + (index > i ? '✓' : i + 1) + '</span>' + text + '</li>').join('') + '</ol><section id="martin-practice" tabindex="-1">' + practiceForm(current) + '</section><details class="menu-detail-fold"><summary>Moje zmeny · ' + model.practices.length + '</summary>' + [...model.practices].reverse().map(p => button('open-practice',dateLabel(p.day) + ' · ' + skill(p.competencyId).title + ' · ' + statusLabels[p.status],p.id,'button')).join(' ') + '</details>';
   }
 
   function scenarioPage() {
@@ -355,9 +493,11 @@
   function render(scroll = false) {
     document.documentElement.lang = 'sk';
     document.title = 'Majster sveta · ' + program.title + ' · Martin';
-    const pages = {path:pathPage,day:dayPage,preparation:preparationPage,planner:plannerPage,journal:journalPage,portfolio:portfolioPage,career:careerPage,dictionary:dictionaryPage,profile:profilePage,scenario:scenarioPage,teacher:teacherPage,leader:leaderPage};
+    const pages = {path:pathPage,day:dayPage,preparation:preparationPage,journey:journeyPage,planner:plannerPage,journal:journalPage,portfolio:portfolioPage,career:careerPage,dictionary:dictionaryPage,profile:profilePage,scenario:scenarioPage,teacher:teacherPage,leader:leaderPage};
     if (!pages[view]) view = 'path';
-    root.innerHTML = nav() + '<main class="shell main" id="workspace" tabindex="-1">' + storageNotice() + ((role !== 'student' && !['teacher','leader'].includes(view)) ? '<p class="callout">Prezeráte si údaje ako ' + (role === 'teacher' ? 'pedagóg' : 'vedenie') + ' v lokálnej ukážke. ' + button('role-student','Prepnúť na žiaka','','text-link') + '</p>' : '') + pages[view]() + '</main>' + footer();
+    if (view === 'day' && !activePractice()) view = 'preparation';
+    const body = pages[view]();
+    root.innerHTML = nav() + '<main class="shell main" id="workspace" tabindex="-1">' + storageNotice() + ((role !== 'student' && !['teacher','leader'].includes(view)) ? '<p class="callout">Prezeráte si údaje ako ' + (role === 'teacher' ? 'pedagóg' : 'vedenie') + ' v lokálnej ukážke. ' + button('role-student','Prepnúť na žiaka','','text-link') + '</p>' : '') + (role === 'student' ? studentLayout(body) : body) + '</main>' + footer();
     applyDiaryFilter(); applyDictionaryFilter();
     guide?.sync();
     if (scroll) { window.scrollTo({top:0,behavior:'auto'}); document.querySelector('#workspace')?.focus({preventScroll:true}); }
@@ -366,7 +506,7 @@
   function routeURL() {
     const url = new URL(location.href);
     url.searchParams.set('odbor',program.id); url.searchParams.delete('program'); url.searchParams.set('lang','sk');
-    url.hash = view === 'scenario' && scenarioId ? 'situacia-' + encodeURIComponent(scenarioId) : view === 'path' && openSkillId ? 'zrucnost-' + encodeURIComponent(openSkillId) : viewHashes[view] || 'moja-cesta';
+    url.hash = view === 'scenario' && scenarioId ? 'situacia-' + encodeURIComponent(scenarioId) : view === 'path' && openSkillId ? 'zrucnost-' + encodeURIComponent(openSkillId) : view === 'preparation' && preparationSearch.trim() ? 'priprava/hladat/' + (preparationTopicId || 'vsetko') + '/' + encodeURIComponent(preparationSearch.trim()) : view === 'preparation' && preparationSkillId ? 'priprava/uloha/' + encodeURIComponent(preparationSkillId) : view === 'preparation' && preparationTopicId ? 'priprava/cinnost/' + encodeURIComponent(preparationTopicId) : view === 'day' && activePractice() ? 'zmena/' + encodeURIComponent(activePractice().id) : view === 'journey' ? 'krok/' + journeyStage + (journeyRecordId ? '/' + encodeURIComponent(journeyRecordId) : '') : viewHashes[view] || 'moja-cesta';
     return url;
   }
   function writeRoute(replace = false) { history[replace ? 'replaceState' : 'pushState'](null,'',routeURL()); }
@@ -375,7 +515,7 @@
     flush();
     if (page === 'teacher' && role !== 'teacher') role = 'teacher';
     if (page === 'leader' && role !== 'leader') role = 'leader';
-    view = page;
+    view = page === 'day' && !activePractice() ? 'preparation' : page;
     if (view !== 'path') openSkillId = '';
     if (view !== 'portfolio') portfolioFilter = '';
     writeRoute(!!options.replace); render(options.scroll !== false);
@@ -387,6 +527,7 @@
     flush();
     if (dialog.open) dialog.close();
     program = selected; model = loadRecord(program); role = 'student'; view = 'path'; openSkillId = ''; scenarioId = ''; selectedPracticeId = ''; menuFilter = 'all'; mapGoal = false; portfolioFilter = ''; diaryFilter = ''; diaryOnlyReflection = false; dictionaryFilter = '';
+    preparationTopicId = ''; preparationSkillId = ''; preparationSearch = ''; preparationHelp = false; journeyStage = 'preparation'; journeyRecordId = '';
     try { localStorage.setItem(PREFIX + 'selected-program',program.id); } catch { /* Personal progress is stored separately. */ }
     if (route) writeRoute();
     render(true);
@@ -399,14 +540,14 @@
   }
   function startPractice(id) {
     if (!guard(role === 'student','Najskôr prepnite pohľad na žiaka.') || !guard(skill(id),'Zručnosť sa v tomto odbore nenašla.') || !notRecording()) return;
-    const existing = [...model.practices].reverse().find(p => p.competencyId === id && p.status !== 'approved');
-    if (existing) { selectedPracticeId = existing.id; model.activePracticeId = existing.id; persist(true); go('day'); return; }
+    const existing = unfinishedForSkill(id);
+    if (existing) { selectedPracticeId = existing.id; model.activePracticeId = existing.id; persist(true); go('day'); focusPracticeStep(existing); return; }
     const c = skill(id), practice = {
       id:uid(), competencyId:id, level:Math.min(3,maxLevel(id) + 1), day:dateStamp(), status:'preparation', createdAt:now(), updatedAt:now(),
       preparation:{checks:[false,false,false],note:'',audio:''}, work:{note:'',photo:'',audio:'',evidenceLabel:''}, reflection:{success:'',improve:'',next:'',selfLevel:'',audio:''},
       teacherDraft:{checks:checksFor(c).map(() => false),safe:false,name:'',comment:''}, reviews:[]
     };
-    model.practices.push(practice); model.activePracticeId = practice.id; selectedPracticeId = practice.id; persist(true); go('day');
+    model.practices.push(practice); model.activePracticeId = practice.id; selectedPracticeId = practice.id; persist(true); go('day'); focusPracticeStep(practice);
     tell('Nácvik je založený. Vlastné zápisy sa priebežne ukladajú.');
   }
   function practiceStage(target, submit = false) {
@@ -638,8 +779,14 @@
 
   const actions = {
     'guide-open':() => guide?.open(),
-    'prepare-selected':() => { const id = document.querySelector('#martin-prepare-skill')?.value; if (guard(skill(id),'Najprv vyberte zručnosť pre dnešnú prax.')) startPractice(id); },
-    'go':value => go(value),
+    'preparation-home':() => openPreparation(),
+    'prepare-topic':value => openPreparation(value),
+    'prepare-skill':value => { if (guard(skill(value),'Táto úloha nie je v aktuálnom odbore.')) openPreparation('',value); },
+    'prepare-help':() => { preparationHelp = true; const help = document.querySelector('#ms-prep-help'); if (help) { help.open = true; help.querySelector('summary')?.focus({preventScroll:true}); help.scrollIntoView({block:'center'}); } },
+    'resume-practice':value => { const p = model.practices.find(item => item.id === value); if (!p || !notRecording()) return; selectedPracticeId = p.id; go('day'); },
+    'journey-current':continueJourney,
+    'journey-step':openJourneyStep,
+    'go':value => { if (value === 'day' && role === 'student') { const current = resumePractice(); if (current) { selectedPracticeId = current.id; go('day'); } else openPreparation(); } else go(value); },
     'nav-toggle':(_value,el) => el.setAttribute('aria-expanded',String(el.getAttribute('aria-expanded') !== 'true')),
     'browse-skills':() => { document.querySelector('#martin-skills')?.scrollIntoView({block:'start'}); document.querySelector('.chapter-tile > summary')?.focus({preventScroll:true}); },
     'skill':openSkill,
@@ -649,7 +796,7 @@
     'set-goal':value => { if (!guard(role === 'student','Osobný cieľ nastavíte v pohľade žiaka.') || !skill(value)) return; model.goal = value; persist(); tell('Osobný cieľ je uložený na vašej úvodnej stránke.'); if (view === 'career') render(); },
     'clear-goal':() => { if (!guard(role === 'student')) return; model.goal = ''; persist(); render(); },
     'start-practice':startPractice,
-    'open-practice':value => { const p = model.practices.find(item => item.id === value); if (!p) return; selectedPracticeId = value; model.activePracticeId = value; persist(); go('day'); },
+    'open-practice':value => { const p = model.practices.find(item => item.id === value); if (!p || !notRecording()) return; selectedPracticeId = value; model.activePracticeId = value; persist(); go('day'); },
     'focus-practice':() => { document.querySelector('#martin-practice')?.focus({preventScroll:true}); document.querySelector('#martin-practice')?.scrollIntoView({block:'start'}); },
     'practice-next':value => practiceStage(value),
     'practice-stage':value => { if (['preparation','practice','reflection'].includes(value)) practiceStage(value); },
@@ -706,6 +853,13 @@
   },true);
   document.addEventListener('input',event => {
     const el = event.target;
+    if (el.id === 'martin-prepare-search') {
+      preparationSearch = el.value.slice(0,160);
+      const results = document.querySelector('#ms-prep-results');
+      if (results) results.innerHTML = preparationResults();
+      writeRoute(true);
+      return;
+    }
     if (el.id === 'martin-diary-find') { diaryFilter = el.value; applyDiaryFilter(); return; }
     if (el.id === 'martin-diary-reflected') { diaryOnlyReflection = el.checked; applyDiaryFilter(); return; }
     if (el.id === 'martin-dictionary-find') { dictionaryFilter = el.value; applyDictionaryFilter(); return; }
@@ -716,7 +870,7 @@
     if (el.hasAttribute('data-ms-note') && stageEditable(p)) {
       const allowed = ['preparation.note','work.note','work.evidenceLabel','reflection.success','reflection.improve','reflection.next','reflection.selfLevel'];
       if (!allowed.includes(el.dataset.msNote)) return;
-      const [group,key] = el.dataset.msNote.split('.'); p[group][key] = el.value.slice(0,key === 'evidenceLabel' ? 300 : key === 'selfLevel' ? 1 : 6000); p.updatedAt = now(); persist(); return;
+      const [group,key] = el.dataset.msNote.split('.'); p[group][key] = el.value.slice(0,key === 'evidenceLabel' ? 300 : key === 'selfLevel' ? 1 : 6000); p.updatedAt = now(); persist(); updateJourney(); return;
     }
     if (el.hasAttribute('data-ms-review-field') && role === 'teacher' && p?.status === 'pending' && ['name','comment'].includes(el.dataset.msReviewField)) {
       p.teacherDraft[el.dataset.msReviewField] = el.value.slice(0,el.dataset.msReviewField === 'name' ? 80 : 3000); persist();
@@ -729,7 +883,7 @@
     if (el.id === 'martin-import-file') { importFile(el.files?.[0]); return; }
     if (el.hasAttribute('data-ms-photo')) { photoUpload(el.files?.[0]); return; }
     const p = activePractice();
-    if (el.hasAttribute('data-ms-precheck') && stageEditable(p)) { const index = Number(el.dataset.msPrecheck); if (index >= 0 && index < 3) { p.preparation.checks[index] = el.checked; persist(); } }
+    if (el.hasAttribute('data-ms-precheck') && stageEditable(p)) { const index = Number(el.dataset.msPrecheck); if (index >= 0 && index < 3) { p.preparation.checks[index] = el.checked; persist(); updateJourney(); } }
     if (el.hasAttribute('data-ms-teacher-check') && role === 'teacher' && p?.status === 'pending') { const index = Number(el.dataset.msTeacherCheck); if (Number.isInteger(index) && index >= 0 && index < p.teacherDraft.checks.length) { p.teacherDraft.checks[index] = el.checked; persist(); } }
     if (el.hasAttribute('data-ms-teacher-safe') && role === 'teacher' && p?.status === 'pending') { p.teacherDraft.safe = el.checked; persist(); }
   });
@@ -780,10 +934,15 @@
     const search = new URLSearchParams(location.search), programId = search.get('odbor') || search.get('program');
     if (programId && programId !== program.id && programById(programId)) switchProgram(programId,false);
     let hash; try { hash = decodeURIComponent(location.hash.slice(1)); } catch { hash = ''; }
-    openSkillId = ''; scenarioId = '';
+    openSkillId = ''; scenarioId = ''; preparationTopicId = ''; preparationSkillId = ''; preparationSearch = ''; preparationHelp = false; journeyRecordId = ''; journeyStage = 'preparation';
     const route = Object.entries(viewHashes).find(([,value]) => value === hash);
     if (hash.startsWith('zrucnost-') && skill(hash.slice(9))) { view = 'path'; openSkillId = hash.slice(9); menuFilter = 'all'; }
     else if (hash.startsWith('situacia-') && (program.scenarios || []).some(s => s.id === hash.slice(9))) { view = 'scenario'; scenarioId = hash.slice(9); }
+    else if (hash.startsWith('priprava/hladat/')) { view = 'preparation'; const parts = hash.split('/'); preparationTopicId = practiceTopics().some(t => t.id === parts[2]) ? parts[2] : ''; preparationSearch = parts.slice(3).join('/').slice(0,160); }
+    else if (hash.startsWith('priprava/uloha/') && skill(hash.slice('priprava/uloha/'.length))) { view = 'preparation'; preparationSkillId = hash.slice('priprava/uloha/'.length); preparationTopicId = topicForSkill(preparationSkillId)?.id || ''; }
+    else if (hash.startsWith('priprava/cinnost/') && practiceTopics().some(t => t.id === hash.slice('priprava/cinnost/'.length))) { view = 'preparation'; preparationTopicId = hash.slice('priprava/cinnost/'.length); }
+    else if (hash.startsWith('zmena/') && model.practices.some(p => p.id === hash.slice('zmena/'.length))) { view = 'day'; selectedPracticeId = hash.slice('zmena/'.length); }
+    else if (hash.startsWith('krok/') && ['preparation','practice','reflection','review'].includes(hash.split('/')[1])) { view = 'journey'; journeyStage = hash.split('/')[1]; journeyRecordId = model.practices.some(p => p.id === hash.split('/')[2]) ? hash.split('/')[2] : ''; }
     else view = route ? route[0] : 'path';
     if (view === 'teacher') role = 'teacher'; else if (view === 'leader') role = 'leader';
     render();
@@ -791,8 +950,9 @@
   window.addEventListener('hashchange',() => { if (notRecording()) { flush(); readRoute(); } else writeRoute(true); });
   window.addEventListener('popstate',() => { if (notRecording()) { flush(); readRoute(); } else writeRoute(true); });
   if (window.MartinGuide?.create) guide = window.MartinGuide.create({
-    getContext:() => ({program,programs,role,hasActivePractice:!!activePractice() && activePractice().status !== 'approved',activeStage:activePractice()?.status || '',recording:!!(recording || recordingRequest || mediaBusy)}),
+    getContext:() => ({program,programs,role,hasActivePractice:!!resumePractice(),activeStage:resumePractice()?.status || '',recording:!!(recording || recordingRequest || mediaBusy)}),
     navigate:runGuideAction
   });
+  window.matchMedia('(min-width:1100px)').addEventListener('change',event => { const panel = document.querySelector('.ms-journey-panel'); if (panel) panel.open = event.matches; });
   readRoute(); writeRoute(true);
 })();

@@ -302,6 +302,8 @@
     if (explicitSkill && !terms(text).length) return route('skill',context);
     const dayQuestion = text.replace(/\b(?:neviem|nevim|prosim|povedz mi|povedz|ukaz mi)\b/g,'').replace(/\s+/g,' ').trim();
     if (/\b(?:moja|moju|dnesna|dnesnu)\s+zmen[a-z]*\b|\b(?:idem|ideme|jdem|jdu|jdeme|nastupujem|zacinam)\s+(?:teraz\s+)?na\s+prax(?:i)?\b/.test(text) ||
+      /^(?:(?:uz|teraz)\s+)?(?:som|sme|jsem|jsme)(?:\s+teraz)?\s+na\s+prax(?:i)?(?:\s+teraz)?$/.test(text) ||
+      /^(?:(?:pomoc|pomoz(?:\s+mi)?|chcem|potrebujem|prosim|potrebuju|chci)\s+)?(?:zacat|zacit|zacnem|zacinam|zaciname)\s+(?:s\s+)?prax(?:ou|i)?$/.test(text) ||
       /^(?:co\s+mam\s+(?:dnes\s+)?(?:robit|delat)|co\s+ma\s+dnes\s+caka)(?:\s+na\s+praxi)?$/.test(dayQuestion) ||
       /\b(?:zapisat|zapisovat|zapisem|zaznamenat|zaznamenam|zapsat|zapsat si)\b.*\bprax[a-z]*\b/.test(text) ||
       /\bzapis (?:z )?praxe\b/.test(text) ||

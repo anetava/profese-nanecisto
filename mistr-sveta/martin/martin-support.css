@@ -1,0 +1,438 @@
+/* Martin: visible wayfinding and a guided, compact start to a practice day. */
+.ms-student-layout {
+  display: grid;
+  grid-template-columns: 230px minmax(0, 1fr);
+  align-items: start;
+  gap: 28px;
+  margin-top: 6px;
+}
+.ms-student-content {
+  min-width: 0;
+  container-type: inline-size;
+  container-name: martin-workspace;
+}
+.ms-page-content { min-width: 0; }
+.ms-page-content > :first-child { margin-top: 0; }
+.ms-journey { min-width: 0; position: sticky; top: 16px; }
+.ms-journey-panel {
+  margin: 0;
+  padding: 0;
+  border: 1px solid #d5dfdc;
+  border-top: 5px solid var(--mint);
+  border-radius: var(--ms-radius-card, 0);
+  background: #fff;
+  color: var(--ink);
+  max-height: calc(100vh - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  scrollbar-width: thin;
+  scroll-padding-block: 125px 14px;
+}
+.ms-journey-panel > summary {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  display: grid;
+  gap: 5px;
+  padding: 16px;
+  margin: 0;
+  list-style: none;
+  line-height: 1.3;
+  background: #fff;
+  border-radius: var(--ms-radius-card, 0);
+}
+.ms-journey-panel > summary::marker { content: ''; }
+.ms-journey-panel > summary::-webkit-details-marker { display: none; }
+.ms-journey-panel[open] > summary { margin: 0; }
+.ms-journey-kicker {
+  font-size: 12px;
+  letter-spacing: .06em;
+  text-transform: uppercase;
+  font-weight: 750;
+  color: var(--teal);
+}
+.ms-journey-panel > summary > strong { font-size: 18px; letter-spacing: -.025em; }
+.ms-journey-panel > summary > span:last-child:not(.ms-journey-kicker) {
+  color: var(--muted);
+  font-size: 14px;
+  font-weight: 500;
+}
+.ms-journey-body { padding: 0 12px 14px; }
+.ms-journey-record {
+  padding: 11px 12px;
+  margin: 0 0 12px;
+  border: 1px solid #dce5e1;
+  border-radius: var(--ms-radius-control, 0);
+  background: #f5f8f6;
+  overflow-wrap: anywhere;
+}
+.ms-journey-record small { display: block; font-size: 13px; font-weight: 500; line-height: 1.35; color: var(--muted); }
+.ms-journey-record p { margin: 6px 0; font-size: 15px; font-weight: 700; line-height: 1.3; color: var(--ink); }
+.ms-journey-steps { margin: 0; padding: 0; list-style: none; }
+.ms-journey-steps > li { position: relative; margin: 0; padding: 0 0 4px; }
+.ms-journey-steps > li:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  z-index: 0;
+  left: 23px;
+  top: 46px;
+  bottom: -7px;
+  width: 2px;
+  background: #dde4e2;
+  pointer-events: none;
+}
+.ms-journey-steps button {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  grid-template-columns: 29px minmax(0, 1fr);
+  align-items: start;
+  gap: 9px;
+  width: 100%;
+  min-height: 66px;
+  padding: 10px 8px;
+  border: 1px solid transparent;
+  border-radius: var(--ms-radius-control, 0);
+  background: transparent;
+  text-align: left;
+  color: var(--ink);
+}
+.ms-journey-steps button > span:last-child { display: grid; gap: 3px; min-width: 0; }
+.ms-journey-steps button strong { font-size: 15px; line-height: 1.25; }
+.ms-journey-steps button small { font-size: 13px; font-weight: 450; line-height: 1.35; color: var(--muted); }
+.ms-step-marker {
+  display: grid;
+  place-items: center;
+  min-width: 29px;
+  height: 29px;
+  border: 1px solid #c5d0cc;
+  border-radius: var(--ms-radius-small, 0);
+  background: #fff;
+  font-size: 14px;
+  font-weight: 750;
+}
+.ms-journey-steps [data-state="done"] .ms-step-marker { background: var(--mint-wash); border-color: var(--teal); color: var(--teal); }
+.ms-journey-steps [data-state="current"] > button { background: var(--pink-wash); border-color: #efb4cc; }
+.ms-journey-steps [data-state="current"] .ms-step-marker { background: var(--pink); border-color: var(--ink); color: var(--ink); }
+.ms-journey-steps [data-state="current"] button strong { font-weight: 800; }
+.ms-journey-steps [data-viewed="true"] > button { border-color: var(--teal); box-shadow: inset 3px 0 0 var(--teal); }
+.ms-journey-steps [data-viewed="true"]:not([data-state="current"]) > button { background: var(--mint-wash); }
+.ms-journey-steps button:hover:not(:disabled) { background: var(--mint-wash); border-color: #8abbb4; }
+.ms-journey-steps button:disabled { opacity: 1; cursor: default; }
+.ms-journey-steps button:disabled small { color: #64736e; }
+.ms-journey-tip {
+  margin-top: 12px;
+  padding: 13px;
+  background: var(--mint-wash);
+  border-radius: var(--ms-radius-control, 0);
+  border: 1px solid #b7ddd5;
+}
+.ms-journey-tip > b { display: block; font-size: 14px; color: var(--teal); }
+.ms-journey-tip p { margin: 6px 0 12px; font-size: 14px; line-height: 1.45; }
+.ms-journey-tip .button { width: 100%; min-height: 44px; padding: 10px 8px; font-size: 14px; white-space: normal; }
+.ms-journey-links { display: grid; gap: 2px; margin-top: 11px; border-top: 1px solid var(--rule); padding-top: 8px; }
+.ms-journey-links button {
+  min-height: 44px;
+  width: 100%;
+  text-align: left;
+  padding: 8px;
+  border: 0;
+  border-radius: var(--ms-radius-small, 0);
+  background: transparent;
+  color: var(--teal);
+  font-size: 14px;
+  font-weight: 650;
+}
+.ms-journey-links button:hover { background: var(--mint-wash); }
+.ms-location {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px 10px;
+  min-height: 35px;
+  margin: 0 0 12px;
+  font-size: 14px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.ms-location :is(button, a) {
+  min-height: 36px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: var(--teal);
+  font-size: 14px;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.ms-location-current, .ms-location [aria-current="page"], .ms-location [data-current-page] { color: var(--ink); font-weight: 750; }
+.ms-start-header { margin: 0 0 20px; }
+.ms-start-header .ey { color: var(--teal); font-size: 13px; }
+.ms-start-header h1 { font-size: clamp(30px, 4vw, 48px); font-size: clamp(30px, 4.7cqw, 48px); line-height: 1.07; margin: 7px 0 10px; max-width: 24ch; }
+.ms-start-header > p { max-width: 68ch; font-size: 17px; line-height: 1.45; color: var(--muted); }
+.ms-resume-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 9px;
+  margin: 0;
+  padding: 18px;
+  background: var(--mint-wash);
+  border: 1px solid #b5d7cf;
+  border-left: 5px solid var(--mint);
+  border-radius: var(--ms-radius-card, 0);
+}
+.ms-resume-card > div { min-width: 0; }
+.ms-resume-card h2 { font-size: 22px; line-height: 1.2; margin: 0; }
+.ms-resume-card p { margin: 0 0 6px; font-size: 15px; }
+.ms-resume-card .button { margin-top: auto; min-height: 46px; white-space: normal; }
+.ms-start-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 6px;
+  max-width: 560px;
+  margin: 18px 0;
+}
+.ms-start-tools > label { min-width: 0; font-size: 14px; }
+.ms-start-tools input[type="search"] { min-width: 0; width: 100%; margin: 0; min-height: 48px; background: #fff; font-size: 16px; border-radius: var(--ms-radius-control, 0); }
+.ms-start-tools > small, .ms-start-tools [role="status"] { font-size: 14px; color: var(--muted); padding-block: 9px; }
+.ms-topic-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; margin: 16px 0 22px; }
+.ms-topic-card {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  grid-template-rows: auto auto auto minmax(20px, 1fr);
+  align-items: start;
+  column-gap: 13px;
+  row-gap: 10px;
+  width: 100%;
+  min-width: 0;
+  aspect-ratio: 1;
+  padding: 18px;
+  text-align: left;
+  background: #fff;
+  color: var(--ink);
+  border: 1px solid #d3ddda;
+  border-top: 4px solid var(--mint);
+  border-radius: var(--ms-radius-card, 0);
+  box-shadow: 0 3px 12px #20382e06;
+}
+.ms-topic-card:nth-child(3n+2) { border-top-color: var(--pink); }
+.ms-topic-card > img {
+  grid-area: 1 / 1;
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: var(--ms-radius-media, 0);
+}
+.ms-topic-card :is(h2, h3) { grid-area: 1 / 2; align-self: center; font-size: clamp(18px, 2.3cqw, 23px); line-height: 1.12; margin: 0; overflow-wrap: anywhere; }
+.ms-topic-card > p { grid-column: 1 / -1; grid-row: 2; font-size: 15px; line-height: 1.4; color: var(--muted); margin: 0; }
+.ms-topic-card > .ey { grid-column: 1 / -1; grid-row: 3; color: var(--teal); font-size: 12px; text-transform: none; letter-spacing: 0; font-weight: 600; }
+.ms-card-action { display: block; grid-column: 1 / -1; align-self: end; padding-top: 7px; color: var(--teal); font-size: 14px; line-height: 1.3; font-weight: 750; }
+.ms-topic-card > .ms-card-action { grid-row: 4; }
+.ms-topic-card:hover, .ms-topic-card[aria-pressed="true"] { background: var(--mint-wash); border-color: var(--teal); }
+.ms-topic-card[aria-pressed="true"] { box-shadow: inset 0 0 0 1px var(--teal); }
+.ms-topic-heading { margin: 0 0 18px; }
+.ms-topic-heading > .back { margin: 0 0 8px; padding-left: 0; }
+.ms-topic-heading h2 { font-size: clamp(24px, 3.2cqw, 34px); line-height: 1.12; margin: 5px 0 8px; }
+.ms-topic-heading p { max-width: 65ch; color: var(--muted); font-size: 16px; }
+.ms-task-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 16px 0 22px; }
+.ms-task-card {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  width: 100%;
+  min-width: 0;
+  min-height: 215px;
+  padding: 20px;
+  border: 1px solid #d3ddda;
+  border-top: 4px solid var(--mint);
+  border-radius: var(--ms-radius-card, 0);
+  background: #fff;
+  color: var(--ink);
+  text-align: left;
+}
+.ms-task-card h3 { font-size: 21px; line-height: 1.2; margin: 0 0 11px; overflow-wrap: anywhere; }
+.ms-task-card > .ey { margin-bottom: 8px; font-size: 12px; line-height: 1.35; color: var(--teal); }
+.ms-task-card p { color: var(--muted); font-size: 15px; line-height: 1.45; margin: 0 0 14px; }
+.ms-task-card > span:last-child { margin-top: auto; color: var(--teal); font-size: 14px; font-weight: 750; line-height: 1.35; }
+.ms-task-card:hover, .ms-task-card[aria-pressed="true"] { border-color: var(--teal); background: var(--mint-wash); }
+.ms-task-detail {
+  display: grid;
+  grid-template-columns: minmax(190px, .75fr) minmax(0, 1.25fr);
+  align-items: start;
+  gap: 24px;
+  margin: 16px 0 22px;
+}
+.ms-task-detail > :is(img, figure) { min-width: 0; margin: 0; }
+.ms-task-detail > img, .ms-task-detail > figure img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--ms-radius-card, 0); }
+.ms-task-detail figcaption { padding: 9px 0; color: var(--muted); font-size: 14px; line-height: 1.45; }
+.ms-task-detail > div { min-width: 0; }
+.ms-task-detail h2 { font-size: clamp(24px, 3.1cqw, 33px); line-height: 1.15; margin: 0 0 14px; }
+.ms-task-detail h3 { font-size: 19px; margin: 20px 0 8px; }
+.ms-task-detail p { font-size: 16px; line-height: 1.5; margin: 8px 0 14px; }
+.ms-task-checklist { margin: 10px 0 16px; padding-left: 22px; }
+.ms-task-checklist li { padding: 4px 0; font-size: 16px; line-height: 1.5; }
+.ms-start-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; margin-top: 18px; }
+.ms-start-actions .button { min-height: 48px; font-size: 16px; white-space: normal; }
+.ms-help-grid, .ms-context-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 13px; margin: 20px 0; }
+.ms-context-cards:empty { display: none; }
+.ms-help-card, .ms-context-cards > :is(section, article, div) {
+  min-width: 0;
+  padding: 19px;
+  border: 1px solid #dbdbdf;
+  border-radius: var(--ms-radius-card, 0);
+  background: #fff;
+  color: var(--ink);
+}
+.ms-help-card:nth-child(2n) { background: var(--pink-wash); border-color: #e9bdce; }
+.ms-help-card h2, .ms-help-card h3, .ms-context-cards h3 { font-size: 21px; line-height: 1.2; margin: 0 0 9px; }
+.ms-help-card p, .ms-context-cards p { font-size: 16px; line-height: 1.45; margin: 7px 0 12px; }
+.ms-help-card .button { min-height: 44px; white-space: normal; }
+.ms-inline-help { margin: 16px 0; padding: 0 16px; border: 1px solid #cfdfdb; border-radius: var(--ms-radius-control, 0); background: var(--mint-wash); }
+.ms-inline-help > summary { min-height: 47px; padding-block: 13px; font-size: 15px; line-height: 1.4; color: var(--teal); }
+.ms-inline-help[open] > summary { margin-bottom: 0; }
+.ms-inline-help :is(p, li) { font-size: 15px; line-height: 1.5; }
+.ms-inline-help > :last-child { margin-bottom: 16px; }
+.ms-context-cards > .ms-context-current { border-top: 4px solid var(--mint); }
+.ms-context-cards > .ms-resume-card { background: var(--mint-wash); border-color: #b5d7cf; border-left: 5px solid var(--mint); }
+.ms-context-cards > .ms-resume-card p { margin: 0 0 6px; font-size: 15px; }
+.ms-step-support { padding: 13px 15px; margin: 0 0 16px; border: 1px solid #b7ddd5; border-left: 4px solid var(--mint); border-radius: var(--ms-radius-control, 0); background: var(--mint-wash); }
+.ms-step-support > strong { display: block; font-size: 15px; line-height: 1.35; color: var(--teal); }
+.ms-step-support > p { margin: 5px 0 0; font-size: 16px; line-height: 1.45; color: var(--ink); }
+
+/* Existing pages now live beside a map, so size them against their actual column. */
+.ms-student-content .page-title { margin: 10px 0 24px; }
+.ms-student-content .page-title h1, .ms-student-content .exercise-title h1 { font-size: clamp(32px, 4.8cqw, 56px); line-height: 1.05; }
+.ms-student-content .page-title p { font-size: 16px; }
+.ms-student-content .shift-meta { flex-wrap: wrap; padding: 8px 0; font-size: 13px; }
+.ms-student-content .shift-hero { display: grid; grid-template-columns: minmax(0, 1.35fr) minmax(160px, .65fr); overflow: hidden; border-radius: var(--ms-radius-card, 0); }
+.ms-student-content .shift-story { padding: 20px; }
+.ms-student-content .shift-story h1 { font-size: clamp(26px, 3.8cqw, 38px); line-height: 1.08; letter-spacing: -.035em; max-width: none; margin: 8px 0; }
+.ms-student-content .shift-story > p { margin: 8px 0 0; font-size: 16px; line-height: 1.4; max-width: 54ch; }
+.ms-student-content .shift-action { margin-top: 14px; }
+.ms-student-content .shift-action .button { min-height: 46px; padding: 10px 14px; font-size: 15px; white-space: normal; }
+.ms-student-content .shift-visual { min-height: 190px; height: auto; }
+.ms-student-content .shift-visual > figcaption { right: 12px; left: 12px; bottom: 12px; width: fit-content; font-size: 13px; line-height: 1.3; }
+.ms-student-content .shift-ribbon { margin: 10px 0 18px; }
+.ms-student-content .shift-ribbon li { min-height: 44px; padding: 9px 10px; font-size: 14px; }
+.ms-student-content .form-aside h2 { margin: 12px 0 8px; font-size: 23px; line-height: 1.2; }
+.ms-student-content .form-aside h3 { margin: 16px 0 8px; font-size: 18px; }
+.ms-student-content .form-aside :is(p, li) { font-size: 16px; line-height: 1.45; }
+.ms-student-content .form-aside li { padding-block: 3px; }
+.ms-student-content .form-aside .note-pic { max-height: 200px; object-fit: cover; }
+.ms-student-content .passport-identity h1 { font-size: clamp(38px, 7.2cqw, 82px); }
+.ms-student-content :is(.career-atlas, .shift-spot) h1 { font-size: clamp(32px, 5.5cqw, 60px); }
+.ms-student-content :is(.editorial, .path-top, .note-layout, .inspect-grid, .journal-layout, .exercise-layout) { gap: clamp(18px, 3cqw, 34px); }
+.ms-student-content .career-atlas { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); }
+.ms-student-content .atlas-copy { min-width: 0; padding: clamp(20px, 3.4cqw, 34px); }
+.ms-student-content .shift-spot > div { min-width: 0; padding: clamp(20px, 3.4cqw, 34px); }
+.ms-student-content .ms-guide-home { padding: clamp(18px, 2.8cqw, 26px); }
+.ms-student-content .ms-guide-intro h2 { font-size: clamp(24px, 3.5cqw, 34px); }
+.ms-student-content .ms-guide-form { grid-template-columns: minmax(0, 1fr) auto; }
+.ms-student-content :is(.journal-days, .portfolio-list) { max-width: 100%; }
+.ms-student-content :is(input, select, textarea) { max-width: 100%; }
+.ms-student-content .table-scroll { min-width: 0; }
+.ms-page-content > section.menu-detail-fold, .ms-page-content > section.career-panel { border-radius: var(--ms-radius-card, 0); }
+@container martin-workspace (max-width: 840px) {
+  .ms-topic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ms-student-content :is(.note-layout, .inspect-grid, .journal-layout, .exercise-layout) { grid-template-columns: minmax(0, 1fr); }
+  .ms-student-content .martin-scenario > figure { max-width: 500px; }
+  .ms-student-content .martin-scenario > figure > img { aspect-ratio: 1.8; max-height: 280px; object-fit: cover; }
+  .ms-student-content .note-pic, .ms-student-content .side-img { max-height: 250px; object-fit: cover; }
+  .ms-student-content .ms-guide-form { grid-template-columns: minmax(0, 1fr); }
+  .ms-student-content .ms-guide-actions { display: grid; grid-template-columns: 1fr 1fr; }
+  .ms-student-content .field-terms { columns: 2; }
+  .ms-student-content .menu-levels { grid-template-columns: minmax(0, 1fr); }
+}
+@container martin-workspace (max-width: 620px) {
+  .ms-task-detail { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .ms-task-detail > img, .ms-task-detail > figure img { aspect-ratio: 1.8; max-height: 250px; }
+  .ms-student-content :is(.career-atlas, .shift-spot, .market-value, .editorial, .path-top) { grid-template-columns: minmax(0, 1fr); }
+  .ms-student-content .career-atlas figure { min-height: 190px; }
+  .ms-student-content .shift-spot > img { height: 170px; grid-row: 1; }
+  .ms-student-content .field-terms { columns: 1; }
+  .ms-student-content .next-shift { align-items: stretch; flex-direction: column; }
+  .ms-student-content .shift-hero { grid-template-columns: minmax(0, 1fr); }
+  .ms-student-content .shift-story { padding: 18px; }
+  .ms-student-content .shift-story h1 { font-size: 27px; }
+  .ms-student-content .shift-visual { min-height: 0; height: 140px; }
+  .ms-student-content .shift-ribbon li { gap: 5px; padding: 8px 5px; font-size: 13px; }
+}
+@media (max-width: 1099px) {
+  .ms-student-layout { grid-template-columns: minmax(0, 1fr); gap: 16px; margin-top: 0; }
+  .ms-journey { position: static; }
+  .ms-journey-panel { max-height: none; overflow: visible; scrollbar-gutter: auto; scroll-padding-block: 0; }
+  .ms-journey-panel > summary { position: relative; grid-template-columns: minmax(0, 1fr) auto; column-gap: 14px; padding: 13px 17px; }
+  .ms-journey-panel > summary > .ms-journey-kicker { grid-column: 1; }
+  .ms-journey-panel > summary > strong { grid-column: 1; font-size: 17px; }
+  .ms-journey-panel > summary > span:last-child:not(.ms-journey-kicker) { grid-column: 2; grid-row: 1 / 3; align-self: center; max-width: 15ch; font-size: 13px; text-align: right; }
+  .ms-journey-panel > summary > span:last-child:not(.ms-journey-kicker)::after { content: ' +'; color: var(--teal); font-weight: 800; }
+  .ms-journey-panel[open] > summary > span:last-child:not(.ms-journey-kicker)::after { content: ' −'; }
+  .ms-journey-body { padding: 0 16px 16px; }
+  .ms-journey-steps { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4px 10px; }
+  .ms-journey-steps > li::after { display: none; }
+  .ms-journey-tip { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; }
+  .ms-journey-tip > b, .ms-journey-tip p { grid-column: 1; }
+  .ms-journey-tip p { margin: 0; }
+  .ms-journey-tip .button { grid-column: 2; grid-row: 1 / 3; width: auto; max-width: 200px; }
+  .ms-journey-links { display: flex; flex-wrap: wrap; gap: 4px; }
+  .ms-journey-links button { width: auto; }
+}
+@media (max-width: 650px) {
+  .ms-student-layout { gap: 10px; }
+  .ms-location { font-size: 13px; gap: 4px 8px; margin-bottom: 9px; }
+  .ms-location :is(button, a) { font-size: 13px; }
+  .ms-start-header { margin-bottom: 16px; }
+  .ms-start-header h1 { font-size: 32px; }
+  .ms-start-header > p { font-size: 16px; }
+  .ms-topic-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-block: 13px 20px; }
+  .ms-topic-card { grid-template-columns: 42px minmax(0, 1fr); padding: 12px; gap: 8px; }
+  .ms-topic-card > img { width: 42px; height: 42px; }
+  .ms-topic-card :is(h2, h3) { font-size: 17px; line-height: 1.14; letter-spacing: -.025em; }
+  .ms-topic-card > p { font-size: 14px; line-height: 1.35; }
+  .ms-topic-card > .ey { font-size: 12px; line-height: 1.3; }
+  .ms-card-action { font-size: 14px; padding-top: 2px; }
+  .ms-task-grid { gap: 10px; }
+  .ms-task-card { min-height: 185px; padding: 16px; }
+  .ms-task-card h3 { font-size: 19px; }
+  .ms-resume-card { padding: 15px; }
+  .ms-resume-card h2 { font-size: 20px; }
+  .ms-help-card, .ms-context-cards > :is(section, article, div) { padding: 16px; }
+  .ms-help-grid, .ms-context-cards { gap: 10px; }
+  .ms-help-card h2, .ms-help-card h3, .ms-context-cards h3 { font-size: 20px; }
+  .ms-start-actions { align-items: stretch; }
+  .ms-start-actions .button { flex: 1 1 160px; }
+  .ms-inline-help { padding-inline: 13px; }
+}
+@media (max-width: 480px) {
+  .ms-journey-panel > summary { padding: 12px; gap: 4px 9px; }
+  .ms-journey-panel > summary > strong { font-size: 16px; }
+  .ms-journey-panel > summary > span:last-child:not(.ms-journey-kicker) { max-width: 11ch; }
+  .ms-journey-body { padding: 0 10px 12px; }
+  .ms-journey-steps { grid-template-columns: minmax(0, 1fr); }
+  .ms-journey-steps button { min-height: 58px; }
+  .ms-journey-tip { grid-template-columns: minmax(0, 1fr); gap: 6px; }
+  .ms-journey-tip > b, .ms-journey-tip p, .ms-journey-tip .button { grid-column: 1; grid-row: auto; max-width: none; width: 100%; }
+  .ms-journey-tip .button { margin-top: 5px; }
+  .ms-task-grid, .ms-help-grid, .ms-context-cards { grid-template-columns: minmax(0, 1fr); }
+  .ms-task-card { min-height: 160px; }
+  .ms-start-tools { gap: 5px; margin-block: 14px; }
+  .ms-start-tools > small, .ms-start-tools [role="status"] { padding-block: 3px; }
+}
+@media (max-width: 350px) {
+  .ms-topic-card { grid-template-columns: minmax(0, 1fr); padding: 11px; }
+  .ms-topic-card > img { grid-area: auto; }
+  .ms-topic-card :is(h2, h3), .ms-topic-card > p, .ms-topic-card > .ey, .ms-topic-card > .ms-card-action { grid-area: auto; }
+  .ms-topic-card :is(h2, h3) { font-size: 17px; }
+}
+@media print {
+  .ms-journey, .ms-location, .ms-start-tools, .ms-inline-help, .ms-start-actions, .ms-help-grid { display: none !important; }
+  .ms-student-layout, .ms-student-content { display: block; container-type: normal; }
+  .ms-page-content { width: 100%; }
+}
+
+/* On a small screen the activity cards immediately below are the shortcut. */
+@media (max-width: 700px) { .ms-choice-shortcut { display: none; } }
