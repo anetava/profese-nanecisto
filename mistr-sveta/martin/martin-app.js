@@ -246,14 +246,68 @@
     const expanded = openSkillId === c.id;
     return '<details class="menu-item" name="martin-competency-menu" data-code="' + esc(c.id) + '" data-level="' + level + '"' + (expanded ? ' open' : '') + '><summary><span class="menu-item-title"><strong class="menu-item-name">' + esc(c.title) + '</strong><small class="skill-official">' + esc(c.requirement || '') + '</small><span class="menu-item-caption">' + esc(c.why || '') + '</span></span><span class="menu-item-status" data-tone="' + tone + '">' + esc(label) + (level ? '<i class="row-level level-' + level + '" aria-hidden="true"></i>' : '') + '</span><span class="menu-plus" aria-hidden="true"></span></summary>' + (expanded ? skillBody(c) : '') + '</details>';
   }
+  function badgeArea(a) {
+    const labels = {
+      'COOK-D1':['Moje remeslo','chef'], 'COOK-D2':['Komunikácia','chat'],
+      'COOK-D3':['Digitálne nástroje','digital'], 'COOK-D4':['Ekonomika','business'],
+      'COOK-D5':['Profesionalita','team'], 'COOK-D6':['Udržateľnosť','leaf'], 'COOK-KEY':['Kľúčové zručnosti','star'],
+      'SERVICE-D1':['Umenie obsluhy','service'], 'SERVICE-D2':['Komunikácia','chat'],
+      'SERVICE-D3':['Digitálne nástroje','digital'], 'SERVICE-D4':['Ekonomika','business'],
+      'SERVICE-D5':['Profesijný rast','team'], 'SERVICE-D6':['Udržateľnosť','leaf'], 'SERVICE-KEY':['Kľúčové zručnosti','star'],
+      'ha-prevadzka':['Hotelová prevádzka','hotel'], 'ha-gastronomia':['Gastro a služby','service'],
+      'ha-komunikacia':['Komunikácia a jazyky','chat'], 'ha-ekonomika':['Ekonomika','business'],
+      'ha-digital':['Digitálna prevádzka','digital'], 'ha-cestovny-ruch':['Cestovný ruch','compass'],
+      'ha-profesionalita':['Tím a profesionalita','team'], 'ha-bezpecnost':['Bezpečná prax','shield'],
+      'ha-klucove':['Kľúčové zručnosti','star']
+    };
+    const [label,icon] = labels[a.id] || [a.title,'star'];
+    return {label,icon};
+  }
+  function badgeIcon(name) {
+    const paths = {
+      hotel:'<path d="M7 25h18M10 25V10l6-3 6 3v15M13 25v-6h6v6M13 11h.01M19 11h.01M13 15h.01M19 15h.01"/>',
+      chef:'<path d="M10 23h12v4H10zM10 23V13a5 5 0 0 1-3-9 5 5 0 0 1 4 0 6 6 0 0 1 10 0 5 5 0 0 1 7 4 5 5 0 0 1-6 5v10M13 17v6M19 17v6"/>',
+      service:'<path d="M5 22h22M8 19a8 8 0 0 1 16 0M16 9V7M13 7h6M10 26h12"/><path class="ms-icon-accent" d="M16 11a8 8 0 0 1 8 8"/>',
+      chat:'<path d="M6 6h16v12H12l-6 5V6zM22 11h4v15l-6-4h-5v-4M10 11h8M10 14h5"/>',
+      digital:'<rect x="6" y="6" width="20" height="15" rx="2"/><path d="M3 25h26M12 21l-1 4M20 21l1 4M13 11l-3 3 3 3M19 11l3 3-3 3"/>',
+      business:'<path d="M7 25V16M13 25V12M19 25V7M5 25h17M6 11l6-5 5 2"/><circle cx="24" cy="19" r="5"/><path class="ms-icon-accent" d="M24 16v6M22 17h3a1 1 0 0 1 0 2h-2a1 1 0 0 0 0 2h3"/>',
+      compass:'<circle cx="16" cy="16" r="11"/><path d="m21 10-3 9-8 3 3-9 8-3zM16 3V1M16 31v-2"/><circle cx="16" cy="16" r="1" class="ms-icon-accent"/>',
+      team:'<circle cx="16" cy="9" r="4"/><path d="M8 26v-4a8 8 0 0 1 16 0v4M7 11a3 3 0 0 0 0 6M25 11a3 3 0 0 1 0 6M4 26v-3a5 5 0 0 1 3-5M28 26v-3a5 5 0 0 0-3-5"/>',
+      leaf:'<path d="M25 5C13 4 6 9 7 18c1 6 9 9 14 3 4-5 4-11 4-16zM5 27 21 11M11 21v-7M15 17h7"/>',
+      shield:'<path d="m16 4 10 4v8c0 6-10 12-10 12S6 22 6 16V8l10-4z"/><path class="ms-icon-accent" d="m11 16 3 3 7-7"/>',
+      star:'<path d="m16 3 4 8 9 2-6 6 1 10-8-5-8 5 1-10-6-6 9-2 4-8z"/><path class="ms-icon-accent" d="m12 16 3 3 6-6"/>'
+    };
+    return '<svg class="ms-badge-icon" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + (paths[name] || paths.star) + '</svg>';
+  }
   function skillMap() {
-    const completed = program.competencies.filter(c => maxLevel(c.id) === 3).length;
+    const reflected = new Set(growthStats().representedSkillIds);
+    const states = new Map(program.competencies.map(c => {
+      const level = maxLevel(c.id), hasReflection = reflected.has(c.id), current = unfinishedForSkill(c.id);
+      const state = level === 3 ? 'earned' : level > 0 ? 'started' : hasReflection ? 'reflected' : current ? 'started' : 'empty';
+      const status = level === 3 ? 'Získaný · úroveň 3/3' : level ? 'Úroveň ' + level + '/3' : hasReflection ? 'S reflexiou' : current ? (current.status === 'reflection' ? 'Rozpracovaná reflexia' : statusLabels[current.status]) : 'Začnite nácvikom';
+      return [c.id,{level,hasReflection,current,state,status}];
+    }));
+    const completed = [...states.values()].filter(item => item.level === 3).length;
+    const reflectionDot = '<span class="ms-reflection-dot" aria-hidden="true"></span>';
     const groups = program.areas.map(a => {
       const skills = program.competencies.filter(c => c.areaId === a.id);
       if (!skills.length) return '';
-      return '<details class="map-group" data-chapter="' + esc(a.id) + '"><summary><span class="map-group-name">' + esc(a.title) + '</span><span class="map-caret" aria-hidden="true">⌄</span><span class="map-track" aria-hidden="true">' + skills.map(c => '<i class="map-tile" data-level="' + (mapGoal ? 3 : maxLevel(c.id)) + '"></i>').join('') + '</span></summary><ul>' + skills.map(c => '<li data-level="' + (mapGoal ? 3 : maxLevel(c.id)) + '"><button type="button" class="map-skill-link" data-ms-action="skill" data-value="' + esc(c.id) + '"><strong>' + esc(c.title) + '</strong><span>' + (mapGoal ? 'Cieľ 3/3' : maxLevel(c.id) ? 'Úroveň ' + maxLevel(c.id) + '/3' : 'Na nácvik') + '</span></button></li>').join('') + '</ul></details>';
+      const meta = badgeArea(a), icon = badgeIcon(meta.icon), values = skills.map(c => states.get(c.id));
+      const earned = values.filter(item => item.level === 3).length;
+      const hasReflection = values.some(item => item.hasReflection);
+      const confirmedLevels = values.reduce((total,item) => total + item.level,0);
+      const state = earned === skills.length ? 'earned' : confirmedLevels > 0 ? 'started' : hasReflection ? 'reflected' : values.some(item => item.current) ? 'started' : 'empty';
+      const progress = mapGoal ? 100 : Math.round(confirmedLevels / (skills.length * 3) * 10000) / 100;
+      const ring = '<svg class="ms-emblem-ring" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><circle class="ms-emblem-ring-track" cx="50" cy="50" r="45" pathLength="100"></circle><circle class="ms-emblem-ring-progress" cx="50" cy="50" r="45" pathLength="100" stroke-dasharray="' + progress + ' 100"></circle></svg>';
+      const skillBadges = skills.map(c => {
+        const item = states.get(c.id);
+        const status = mapGoal ? 'Náhľad cieľa · úroveň 3/3' : item.status;
+        const reflectionLabel = !mapGoal && item.hasReflection && item.level > 0 ? ' · S reflexiou' : '';
+        return '<li data-level="' + item.level + '" data-badge-state="' + item.state + '"><button type="button" class="map-skill-link ms-skill-badge" data-ms-action="skill" data-value="' + esc(c.id) + '"><span class="ms-skill-emblem" aria-hidden="true">' + icon + (!mapGoal && item.hasReflection ? reflectionDot : '') + '</span><span class="ms-skill-copy"><strong>' + esc(c.title) + '</strong><span class="ms-skill-status">' + esc(status + reflectionLabel) + '</span></span><span class="ms-skill-level" aria-hidden="true">' + [1,2,3].map(level => '<i data-filled="' + (mapGoal || item.level >= level) + '"></i>').join('') + '</span></button></li>';
+      }).join('');
+      return '<details class="map-group" name="martin-badge-areas" data-chapter="' + esc(a.id) + '" data-badge-state="' + state + '"><summary><span class="ms-area-emblem" aria-hidden="true">' + ring + icon + (!mapGoal && hasReflection ? reflectionDot : '') + '</span><span class="map-group-name">' + esc(meta.label) + '</span><span class="ms-area-status">' + (mapGoal ? skills.length + ' z ' + skills.length + ' v cieli' : earned + ' z ' + skills.length + ' získaných') + '</span><span class="map-caret" aria-hidden="true">⌄</span></summary><h3 class="ms-badge-area-heading">' + esc(a.title) + '</h3><ul class="ms-badge-skills">' + skillBadges + '</ul></details>';
     }).join('');
-    return '<section class="skill-map' + (mapGoal ? ' preview-map' : '') + '" aria-labelledby="map-title"><div class="map-switch" role="group" aria-label="Porovnať mapu">' + button('map-mode','Moja práca dnes','now','map-mode','aria-pressed="' + !mapGoal + '"') + button('map-mode','Môj cieľ','goal','map-mode','aria-pressed="' + mapGoal + '"') + '</div><div class="map-heading"><div><h2 id="map-title">' + (mapGoal ? 'Mapa v cieli' : 'Moja mapa zručností') + '</h2><p>' + (mapGoal ? 'Takto bude vyzerať mapa po nácviku všetkých výsledkov na úrovni 3. Je to náhľad cieľa; nezapisuje žiadny splnený výkon.' : 'Vyberte oblasť a zručnosť. Tyrkysová ukazuje lokálne potvrdené úrovne nácviku.') + '</p></div><div class="map-count"><strong>' + (mapGoal ? program.competencies.length : completed) + '<span> / ' + program.competencies.length + '</span></strong><small>na úrovni 3</small></div></div><div class="map-groups">' + groups + '</div><p>' + linkButton('profile','Celý profil absolventa · ' + program.code + ' →','map-recorded') + '</p></section>';
+    return '<section class="skill-map ms-badge-map' + (mapGoal ? ' preview-map' : '') + '" aria-labelledby="map-title"><div class="map-switch" role="group" aria-label="Porovnať odznaky">' + button('map-mode','Moja práca dnes','now','map-mode','aria-pressed="' + !mapGoal + '"') + button('map-mode','Môj cieľ','goal','map-mode','aria-pressed="' + mapGoal + '"') + '</div><div class="map-heading"><div><h2 id="map-title">' + (mapGoal ? 'Moja budúca zbierka' : 'Moje odznaky') + '</h2><p>' + (mapGoal ? 'Ukážka všetkých získaných odznakov. Váš skutočný pokrok sa nemení.' : 'Každá zručnosť má svoj odznak. Vyberte si oblasť.') + '</p></div><div class="map-count"><strong>' + (mapGoal ? program.competencies.length : completed) + '<span> / ' + program.competencies.length + '</span></strong><small>' + (mapGoal ? 'ukážka cieľa' : 'získaných odznakov') + '</small></div></div><div class="map-groups">' + groups + '</div><div class="ms-badge-legend"><span><i class="ms-legend-reflection" aria-hidden="true"></i>Vlastná reflexia</span><span><i class="ms-legend-level" aria-hidden="true"></i>Potvrdené úrovne nácviku</span><small>Získaný odznak = potvrdená úroveň 3.</small></div><p>' + linkButton('profile','Celý profil absolventa · ' + program.code + ' →','map-recorded') + '</p></section>';
   }
   function skillShelf() {
     const known = program.competencies.filter(c => maxLevel(c.id)), favourites = program.competencies.filter(c => model.favourites.includes(c.id));
