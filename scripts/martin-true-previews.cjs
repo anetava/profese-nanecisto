@@ -14,6 +14,7 @@ const wait = t => new Promise(resolve=>setTimeout(resolve,t));
 
 async function open(page,id,hash){
   const u = base+'?v=preview-capture&odbor='+id+'&lang=sk#'+hash;
+  await page.goto('about:blank',{waitUntil:'domcontentloaded'});
   await page.goto(u,{waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForSelector('#workspace',{timeout:15000});
   await page.waitForTimeout(600);
@@ -65,10 +66,6 @@ async function run(){
        await page.locator('.season-plan > summary').click();
        await page.locator('.cal-month > summary').first().click();
     },360);
-    await task('add','planovac','#picker',async()=>{
-       await page.locator('.shift-spot [data-ms-action="plan-edit"]').first().click();
-       await page.locator('#picker').waitFor({state:'visible'});
-    },360);
     await task('progress','planovac','.skill-shelf',async()=>{
        await page.locator('.skill-shelf > details:first-child > summary').click();
     },320);
@@ -79,6 +76,10 @@ async function run(){
        await page.locator('.ms-skill-library > summary').click();
        await page.locator('.menu-program > summary').click();
     },320);
+    await task('add','planovac','#picker',async()=>{
+       await page.locator('.shift-spot [data-ms-action="plan-edit"]').first().click();
+       await page.locator('#picker').waitFor({state:'visible'});
+    },360);
    }finally{await context.close();}
   }
  }finally{await browser.close();}
