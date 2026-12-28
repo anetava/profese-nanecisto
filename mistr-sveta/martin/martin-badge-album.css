@@ -174,3 +174,10 @@ html[data-mistr-look] .ms-badge-map :is(summary,button):focus-visible{outline:3p
  html[data-mistr-look] .ms-badge-map details.map-group:not([open]):hover,
  html[data-mistr-look] .ms-badge-map .map-skill-link.ms-skill-badge:hover{transform:none!important}
 }
+/* Unselected tabs must remain legible on the new light album surface. */
+html[data-mistr-look] .ms-badge-map .map-switch .map-mode[aria-pressed="false"]{
+  color:#32574e!important;background:transparent!important;
+}
+html[data-mistr-look] .ms-badge-map .map-switch .map-mode[aria-pressed="false"]:hover{
+  color:#174940!important;background:#dceee8!important;
+}
