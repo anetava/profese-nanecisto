@@ -21,7 +21,7 @@
   let scenarioId = '', selectedPracticeId = '', portfolioFilter = '', diaryFilter = '', diaryOnlyReflection = false;
   let dictionaryFilter = '', monthOffset = 0, modalKind = '', editingDate = '', recording = null, recordingRequest = false;
   let toastTimer, saveTimer, pendingStorage = false, importCandidate = null, invalidRaw = null, storageProblem = '', mediaBusy = false;
-  let guide = null;
+  let guide = null, reflectionStudio = null, reflectionStoryId = '', importAudioAssets = [];
   let preparationTopicId = '', preparationSkillId = '', preparationSearch = '', preparationHelp = false, journeyStage = 'preparation', journeyRecordId = '';
   const cached = new Map(), storageIssues = new Map(), storedVersions = new Map();
   const dateStamp = (d = new Date()) => [d.getFullYear(), String(d.getMonth() + 1).padStart(2, '0'), String(d.getDate()).padStart(2, '0')].join('-');
@@ -55,7 +55,7 @@
   const levelNames = ['S ukážkou a podporou', 'Samostatne', 'Vysvetliť a zlepšiť'];
   const statusLabels = {preparation:'Príprava', practice:'Na praxi', reflection:'Reflexia', pending:'Čaká na posúdenie', returned:'Na doplnenie', approved:'Lokálne potvrdené'};
   const stages = ['preparation', 'practice', 'reflection', 'pending', 'approved'];
-  const viewHashes = {path:'moja-cesta', day:'zmena', preparation:'priprava', journey:'krok-praxe', planner:'planovac', journal:'dennik', portfolio:'portfolio', career:'karierna-mapa', dictionary:'slovnik', profile:'profil-odboru', teacher:'pedagog', leader:'vedenie'};
+  const viewHashes = {path:'moja-cesta', day:'zmena', preparation:'priprava', journey:'krok-praxe', planner:'planovac', journal:'dennik', reflectionStudio:'reflexia', portfolio:'portfolio', career:'karierna-mapa', dictionary:'slovnik', profile:'profil-odboru', teacher:'pedagog', leader:'vedenie'};
   const button = (action, label, value = '', cls = 'button', attrs = '') => '<button type="button" class="' + esc(cls) + '" data-ms-action="' + esc(action) + '" data-value="' + esc(value) + '" ' + attrs + '>' + esc(label) + '</button>';
   const linkButton = (page, label, cls = 'button') => button('go', label, page, cls);
   const title = (kicker, heading, body = '') => '<header class="page-title"><span class="ey">' + esc(kicker) + '</span><h1>' + esc(heading) + '</h1>' + (body ? '<p>' + esc(body) + '</p>' : '') + '</header>';
@@ -69,9 +69,9 @@
   message.setAttribute('aria-live', 'polite');
   function tell(text) { message.textContent = text; clearTimeout(toastTimer); toastTimer = setTimeout(() => { message.textContent = ''; }, 6500); }
   function guard(condition, text) { if (!condition) { tell(text || 'Tento krok teraz nie je dostupný.'); return false; } return true; }
-  function notRecording() { return guard(!recording && !recordingRequest && !mediaBusy, mediaBusy ? 'Počkajte na spracovanie dokladu práce.' : 'Najskôr zastavte a uložte hlasový záznam.'); }
+  function notRecording() { return guard(!recording && !recordingRequest && !mediaBusy && !reflectionStudio?.busy(), mediaBusy ? 'Počkajte na dokončenie spracovania alebo obnovy zápisov.' : 'Najskôr dokončite alebo zrušte nahrávanie či diktovanie.'); }
   function emptyRecord(p) {
-    return {version:1, programId:p.id, programCode:p.code, sourceHash:p.source.sha256 || '', student:{id:'student', name:'Môj profil', year:''}, activePracticeId:'', practices:[], calendar:{}, favourites:[], goal:'', careerNote:'', scenarios:{}, dailyReflections:{}, revision:0, updatedAt:''};
+    return {version:2, programId:p.id, programCode:p.code, sourceHash:p.source.sha256 || '', student:{id:'student', name:'Môj profil', year:''}, activePracticeId:'', practices:[], calendar:{}, favourites:[], goal:'', careerNote:'', scenarios:{}, dailyReflections:{}, guidedReflections:{}, revision:0, updatedAt:''};
   }
   const recordKey = id => 'program.' + id + '.student';
   function loadRecord(p) {
@@ -156,15 +156,14 @@
       ? {text:'Máte zachytený postreh alebo doklad. Po skončení úlohy prejdite k reflexii.',selector:'[data-ms-action="practice-next"]'}
       : {text:'Zachyťte, čo ste skutočne robili: krátkou poznámkou, hlasom alebo fotografiou vlastnej práce.',selector:'[data-ms-note="work.note"]'};
     if (p.status === 'reflection' || p.status === 'returned') {
-      if (!p.reflection.success.trim() && !p.reflection.audio) return {text:'Napíšte jeden konkrétny výsledok, ktorý sa Vám podaril.',selector:'[data-ms-note="reflection.success"]'};
-      if (!p.reflection.next.trim()) return {text:'Doplňte jeden konkrétny krok, ktorý skúsite pri ďalšej praxi.',selector:'[data-ms-note="reflection.next"]'};
-      if (!p.reflection.selfLevel) return {text:'Vyberte, či ste úlohu zvládli s podporou, samostatne alebo ju viete aj vysvetliť.',selector:'[data-ms-note="reflection.selfLevel"]'};
-      return {text:p.status === 'returned' ? 'Porovnajte doplnenie so spätnou väzbou. Keď je hotové, záznam znova odovzdajte na posúdenie.' : 'Prečítajte si vlastný zápis. Keď vystihuje Vašu prácu, pripravte ho na posúdenie.',selector:'[data-ms-action="practice-submit"]'};
+      if (!guidedComplete(p) && !legacyReflected(p)) return {text:'Otvorte päť krátkych otázok. Na každú môžete odpovedať hlasom, písomne alebo výberom.',selector:'[data-ms-action="practice-reflection"]'};
+      return {text:p.status === 'returned' ? 'Porovnajte doplnenie so spätnou väzbou. Keď je hotové, záznam znova odovzdajte na posúdenie.' : 'Reflexia je zachytená. Keď vystihuje Vašu prácu, pripravte výkon na posúdenie.',selector:'[data-ms-action="practice-submit"]'};
     }
     return {text:p.status === 'pending' ? 'Zápis čaká na posúdenie. Môžete si ho prezrieť alebo pripraviť ďalšiu úlohu.' : 'Doklad práce nájdete v portfóliu. Môžete si vybrať ďalšiu úlohu.',selector:'#martin-practice'};
   }
   function journeyContext() {
-    const p = view === 'journey' ? journeyPractice() : view === 'day' ? activePractice() : resumePractice() || activePractice();
+    const reflection = view === 'reflectionStudio' ? model.guidedReflections[reflectionStoryId] : null;
+    const p = view === 'reflectionStudio' ? model.practices.find(item => item.id === reflection?.practiceId) || null : view === 'journey' ? journeyPractice() : view === 'day' ? activePractice() : resumePractice() || activePractice();
     return {view,programTitle:program.title,practice:p,skillTitle:p ? skill(p.competencyId)?.title || '' : '',selectedTopicTitle:practiceTopics().find(t => t.id === preparationTopicId)?.title || '',selectedSkillTitle:skill(preparationSkillId)?.title || '',journeyStage,hasUnfinished:!!resumePractice(),expanded:window.matchMedia('(min-width:1100px)').matches,nextHint:nextPracticeHint(p).text};
   }
   function studentLayout(body) {
@@ -186,6 +185,7 @@
   }
   function continueJourney() {
     if (!notRecording()) return;
+    if (view === 'reflectionStudio') { const target = document.querySelector('#ms-reflection-question-title'); target?.focus({preventScroll:true}); target?.scrollIntoView({block:'start'}); return; }
     if (view === 'preparation') {
       const target = document.querySelector(preparationSkillId ? '#ms-start-confirm' : '.ms-task-card, .ms-topic-card') || document.querySelector('#martin-prepare-search');
       target?.focus({preventScroll:true}); target?.scrollIntoView({block:'center'}); return;
@@ -199,7 +199,8 @@
   function openJourneyStep(target) {
     if (!notRecording() || !['choice','preparation','practice','reflection','review'].includes(target)) return;
     if (target === 'choice') { openPreparation(); return; }
-    const p = view === 'preparation' ? null : view === 'journey' ? journeyPractice() : view === 'day' ? activePractice() : resumePractice() || activePractice();
+    if (view === 'reflectionStudio' && target === 'reflection') { continueJourney(); return; }
+    const p = view === 'preparation' ? null : journeyContext().practice;
     if (p) selectedPracticeId = p.id;
     const actual = p?.status === 'returned' ? 'reflection' : ['pending','approved'].includes(p?.status) ? 'review' : p?.status;
     if (actual === target) { if (p.status === 'approved') go('portfolio'); else { go('day'); continueJourney(); } return; }
@@ -380,7 +381,9 @@
       ['Čo zmením',practice.reflection.improve,null],
       ['Môj ďalší krok',practice.reflection.next,null]
     ];
-    return pieces.filter(([,text,media]) => text || media?.audio || media?.photo).map(([label,text,media]) => '<div class="entry"><div class="entry-label">' + esc(label) + '</div>' + (text ? '<p>' + esc(text) + '</p>' : '') + mediaMarkup(media) + '</div>').join('') || '<p>Prvý vlastný zápis ešte len pribudne.</p>';
+    const own = pieces.filter(([,text,media]) => text || media?.audio || media?.photo).map(([label,text,media]) => '<div class="entry"><div class="entry-label">' + esc(label) + '</div>' + (text ? '<p>' + esc(text) + '</p>' : '') + mediaMarkup(media) + '</div>').join('');
+    const guided = model.guidedReflections['practice:' + practice.id];
+    return own + (guided && reflectionStudio ? reflectionStudio.storyRead(guided) : '') || '<p>Prvý vlastný zápis ešte len pribudne.</p>';
   }
   function reviewRead(practice) {
     return practice.reviews.map(review => '<div class="entry review"><b>' + (review.result === 'approved' ? 'Lokálne potvrdenie' : 'Vrátené na doplnenie') + '</b><p>' + esc(review.comment) + '</p><small>' + esc(review.reviewer) + ' · ' + esc(dateLabel(review.date)) + ' · ukážka postupu bez overenia identity</small></div>').join('');
@@ -406,7 +409,9 @@
     } else if (section === 'work') {
       fields = '<div class="focus-recall"><b>Môj cieľ pred praxou</b><p>' + esc(practice.preparation.note) + '</p></div><div class="field"><h2>Čo práve robím</h2><p>' + esc(tasksFor(c)[practice.level - 1]) + '</p><label>Vlastný postreh<textarea data-ms-note="work.note" maxlength="6000" placeholder="Aký postup som zvolil/a? Čo sa zmenilo alebo s čím som potreboval/a pomoc?"' + disabled + '>' + esc(practice.work.note) + '</textarea></label>' + writingHelp('work') + recordingControls('work',practice.work) + '<label class="file-pick">Pripojiť fotografiu vlastnej práce<input type="file" data-ms-photo accept="image/jpeg,image/png,image/webp"' + disabled + '></label><small>Doklad vlastnej práce bez osobných údajov hostí.</small>' + mediaMarkup({photo:practice.work.photo,evidenceLabel:practice.work.evidenceLabel}) + (practice.work.photo ? button('photo-remove','Odobrať fotografiu','','text-link') : '') + '<label>Čo doklad ukazuje<input type="text" data-ms-note="work.evidenceLabel" maxlength="300" value="' + esc(practice.work.evidenceLabel) + '"' + disabled + '></label></div><div class="actions">' + button('practice-next','Prejsť k reflexii →','reflection','button primary',editable ? '' : 'disabled') + button('practice-stage','Doplniť prípravu','preparation','text-link') + '</div>';
     } else {
-      fields = teacherFeedback + '<div class="focus-recall"><b>Môj pôvodný cieľ</b><p>' + esc(practice.preparation.note) + '</p></div><div class="field"><h2>Čo si vezmem z tejto zmeny</h2><p>Uveďte jeden výsledok a jeden ďalší krok. Pole o dotrénovaní môžete doplniť podľa potreby.</p>' + writingHelp('reflection') + '<label>Čo sa mi podarilo<textarea data-ms-note="reflection.success" maxlength="6000"' + disabled + '>' + esc(practice.reflection.success) + '</textarea></label><label>Čo potrebujem zmeniť alebo dotrénovať<textarea data-ms-note="reflection.improve" maxlength="6000"' + disabled + '>' + esc(practice.reflection.improve) + '</textarea></label><label>Čo skúsim nabudúce<textarea data-ms-note="reflection.next" maxlength="6000"' + disabled + '>' + esc(practice.reflection.next) + '</textarea></label><label>Ako vnímam svoj výkon<select data-ms-note="reflection.selfLevel"' + disabled + '><option value="">Vyberiem si hodnotenie</option>' + levelNames.map((text,i) => '<option value="' + (i + 1) + '"' + (String(i + 1) === practice.reflection.selfLevel ? ' selected' : '') + '>' + esc(text) + '</option>').join('') + '</select></label>' + recordingControls('reflection',practice.reflection) + '</div><div class="actions">' + button('practice-submit','Odovzdať na posúdenie →','','button primary',editable ? '' : 'disabled') + button('practice-stage','Doplniť priebeh práce','practice','text-link') + '</div>';
+      const guided = model.guidedReflections['practice:' + practice.id];
+      fields = teacherFeedback + '<section class="ms-help-card"><span class="ey">Najcennejšia časť Vášho zápisu</span><h2>Čo si vezmem z dnešnej praxe?</h2><p>Sprievodca Vám položí päť krátkych otázok. Môžete odpovedať hlasom, písomne alebo tlačidlom. Hotová reflexia sa hneď objaví v portfóliu.</p><div class="actions">' + button('practice-reflection',guided ? guided.status === 'complete' ? 'Pozrieť a upraviť moju reflexiu' : 'Pokračovať v mojej reflexii' : 'Začať reflexiu krok za krokom',practice.id,'button primary',editable ? '' : 'disabled') + '</div></section>' + (guided ? reflectionStudio.storyRead(guided) : '') + ((practice.reflection.success || practice.reflection.improve || practice.reflection.next || practice.reflection.audio) ? '<details><summary>Pôvodná reflexia · zachované poznámky</summary><p>' + esc(practice.reflection.success) + '</p><p>' + esc(practice.reflection.improve) + '</p><p>' + esc(practice.reflection.next) + '</p>' + mediaMarkup(practice.reflection) + '</details>' : '') + '<div class="actions">' + ((guidedComplete(practice) || legacyReflected(practice)) ? button('practice-submit','Pripraviť výkon na posúdenie →','','button primary',editable ? '' : 'disabled') : '') + button('practice-stage','Doplniť priebeh práce','practice','text-link') + '</div>';
+
     }
     return '<div class="note-layout"><div class="formbody"><div class="ms-step-support"><strong>Teraz stačí</strong><p id="ms-current-hint" role="status">' + esc(nextPracticeHint(practice).text) + '</p></div>' + fields + '</div><aside class="form-aside">' + photo(competencyPhoto(c),'note-pic') + '<h2>' + esc(c.title) + '</h2><p>' + esc(tasksFor(c)[practice.level - 1]) + '</p><h3>Čo pri nácviku sledujeme</h3><ul>' + checksFor(c).map(text => '<li>' + esc(text) + '</li>').join('') + '</ul><p>' + esc(c.evidence || '') + '</p>' + sourceRefs(c) + '</aside></div>';
   }
@@ -442,7 +447,7 @@
     const add = (day,item) => { if (!days.has(day)) days.set(day,[]); days.get(day).push(item); };
     for (const p of model.practices) {
       const c = skill(p.competencyId);
-      add(p.day,{title:c.title,body:'<p class="meta">Úroveň ' + p.level + '/3 · ' + esc(statusLabels[p.status]) + '</p>' + noteRead(p) + reviewRead(p) + button('open-practice','Otvoriť záznam',p.id,'text-link'),reflected:!!(p.reflection.success || p.reflection.audio)});
+      add(p.day,{title:c.title,body:'<p class="meta">Úroveň ' + p.level + '/3 · ' + esc(statusLabels[p.status]) + '</p>' + noteRead(p) + reviewRead(p) + button('open-practice','Otvoriť záznam',p.id,'text-link'),reflected:!!(p.reflection.success || p.reflection.audio || guidedComplete(p))});
     }
     for (const [day,e] of Object.entries(model.calendar)) add(day,{title:e.title,body:'<p>' + esc([e.place,e.note].filter(Boolean).join(' · ')) + '</p>' + (e.competencyId && skill(e.competencyId) ? '<p>' + esc(skill(e.competencyId).title) + '</p>' : '') + button('plan-edit','Upraviť plán praxe',day,'text-link'),reflected:false});
     for (const [id,result] of Object.entries(model.scenarios)) {
@@ -450,16 +455,17 @@
       if (s) for (const attempt of result.attempts || []) add(attempt.day,{title:'Nácvik · ' + s.title,body:'<p>' + esc(s.choices[attempt.choice]?.label || '') + '</p><p>' + esc(attempt.note || '') + '</p><small>Uložený pokus · nácvik situácie bez potvrdenia praktickej úrovne.</small>',reflected:!!attempt.note});
     }
     for (const [day,note] of Object.entries(model.dailyReflections)) if (note.trim()) add(day,{title:'Moja denná reflexia',body:'<p>' + esc(note) + '</p>',reflected:true});
+    for (const story of Object.values(model.guidedReflections)) if (!story.practiceId) add(story.day,{title:(story.status === 'complete' ? 'Dokončená reflexia' : 'Rozpracovaná reflexia') + (story.competencyId ? ' · ' + skill(story.competencyId).title : ''),body:reflectionStudio.storyRead(story),reflected:story.status === 'complete'});
     return days;
   }
   function journalPage() {
     const days = journalEntries();
     const cards = [...days.entries()].sort(([a],[b]) => b.localeCompare(a)).map(([day,entries]) => '<details class="journal-day" data-date="' + day + '" data-reflected="' + entries.some(e => e.reflected) + '"><summary><span><strong>' + esc(dateLabel(day)) + '</strong><span>' + esc(entries.map(e => e.title).join(' · ')) + '</span></span></summary>' + entries.map(e => '<article><h3>' + esc(e.title) + '</h3>' + e.body + '</article>').join('') + button('day-reflection','Moja denná reflexia',day,'button') + '</details>').join('');
-    return title(program.title,'Môj denník','Zápisy z vlastnej praxe, nácvikov a plánovaných dní v jednom mieste.') + '<div class="diary-tools"><label>Nájsť v denníku<input type="search" id="martin-diary-find" placeholder="Dátum, zručnosť alebo slovo" value="' + esc(diaryFilter) + '"></label><label><input type="checkbox" id="martin-diary-reflected"' + (diaryOnlyReflection ? ' checked' : '') + '> Iba dni s reflexiou</label><span id="martin-diary-count" role="status"></span></div><div class="actions no-print">' + button('day-reflection','Pridať dnešnú reflexiu',dateStamp(),'button') + button('print','Tlač / uložiť PDF','','button') + button('export','Stiahnuť zálohu','','button') + '</div><section class="journal-days"><h2>Moje dni · ' + days.size + '</h2>' + (cards || '<p>Zatiaľ tu nie je vlastný zápis. Prvý pribudne po začatí nácviku alebo po uložení plánu praxe.</p>') + '<p id="martin-diary-empty" hidden>Tomuto vyhľadávaniu nezodpovedá žiadny deň.</p></section>';
+    return title(program.title,'Môj denník','Zápisy z vlastnej praxe, nácvikov a plánovaných dní v jednom mieste.') + '<div class="diary-tools"><label>Nájsť v denníku<input type="search" id="martin-diary-find" placeholder="Dátum, zručnosť alebo slovo" value="' + esc(diaryFilter) + '"></label><label><input type="checkbox" id="martin-diary-reflected"' + (diaryOnlyReflection ? ' checked' : '') + '> Iba dni s reflexiou</label><span id="martin-diary-count" role="status"></span></div><div class="actions no-print">' + button('day-reflection','Zachytiť dnešný posun',dateStamp(),'button primary') + button('print','Tlač / uložiť PDF','','button') + button('export','Stiahnuť zálohu','','button') + '</div><section class="journal-days"><h2>Moje dni · ' + days.size + '</h2>' + (cards || '<p>Zatiaľ tu nie je vlastný zápis. Prvý pribudne po začatí nácviku alebo po uložení plánu praxe.</p>') + '<p id="martin-diary-empty" hidden>Tomuto vyhľadávaniu nezodpovedá žiadny deň.</p></section>';
   }
   function portfolioPage() {
     const records = approved(portfolioFilter || undefined).slice().reverse();
-    return '<div class="my-portfolio"><header class="evidence-title"><span class="passport-kicker">Moje portfólio</span><h1>' + esc(currentName()) + '</h1><p>' + esc(program.code + ' · ' + program.title) + '</p></header><section class="market-value"><div><span class="passport-kicker">Čo už viem doložiť</span><h2>Vlastná práca a spätná väzba</h2><p>Každý doklad spája výsledok z profilu absolventa, vlastný zápis a lokálne posúdenie nácviku.</p></div><p>Potvrdenia sú uložené v tomto prehliadači. Ukážka neoveruje identitu pedagóga a nenahrádza školskú klasifikáciu.</p></section><h2 class="evidence-heading">Moje doložené práce · ' + records.length + '</h2><div class="actions no-print">' + button('print','Tlač / uložiť PDF','','button primary') + button('export','Stiahnuť záznamy','','button') + (portfolioFilter ? button('portfolio-all','Zobraziť všetky práce','','button') : '') + '</div><div class="portfolio-list">' + (records.length ? records.map(p => {
+    return '<div class="my-portfolio"><header class="evidence-title"><span class="passport-kicker">Moje portfólio</span><h1>' + esc(currentName()) + '</h1><p>' + esc(program.code + ' · ' + program.title) + '</p></header>' + reflectionStudio.portfolioMarkup() + '<section class="market-value"><div><span class="passport-kicker">Moje posúdené výkony</span><h2>Práca a spätná väzba pedagóga</h2><p>Každý doklad spája výsledok z profilu absolventa, vlastný zápis a lokálne posúdenie nácviku.</p></div><p>Potvrdenia sú uložené v tomto prehliadači. Ukážka neoveruje identitu pedagóga a nenahrádza školskú klasifikáciu.</p></section><h2 class="evidence-heading">Moje doložené práce · ' + records.length + '</h2><div class="actions no-print">' + button('print','Tlač / uložiť PDF','','button primary') + button('export','Stiahnuť záznamy','','button') + (portfolioFilter ? button('portfolio-all','Zobraziť všetky práce','','button') : '') + '</div><div class="portfolio-list">' + (records.length ? records.map(p => {
       const c = skill(p.competencyId), last = p.reviews.at(-1);
       return '<article class="portfolio-entry" data-code="' + esc(c.id) + '"><div class="ey">' + esc(dateLabel(p.day)) + ' · úroveň ' + p.level + '/3</div><h2>' + esc(c.title) + '</h2><p>' + esc(tasksFor(c)[p.level - 1]) + '</p><p class="teacher-note">' + esc(last.comment) + '</p><small>' + esc(last.reviewer) + ' · lokálne posúdenie bez overenia identity</small>' + mediaMarkup(p.work) + '<details><summary>Kritériá, reflexia a priebeh práce</summary><ul>' + checksFor(c).map(text => '<li>' + esc(text) + '</li>').join('') + '</ul>' + noteRead(p) + reviewRead(p) + '</details>' + sourceRefs(c) + '</article>';
     }).join('') : '<p>Žiadna práca ešte nemá lokálne potvrdené posúdenie. Zápisy z rozpracovanej praxe zostávajú v denníku.</p>') + '</div>' + skillMap() + '</div>';
@@ -493,26 +499,27 @@
   function render(scroll = false) {
     document.documentElement.lang = 'sk';
     document.title = 'Majster sveta · ' + program.title + ' · Martin';
-    const pages = {path:pathPage,day:dayPage,preparation:preparationPage,journey:journeyPage,planner:plannerPage,journal:journalPage,portfolio:portfolioPage,career:careerPage,dictionary:dictionaryPage,profile:profilePage,scenario:scenarioPage,teacher:teacherPage,leader:leaderPage};
+    const pages = {path:pathPage,day:dayPage,preparation:preparationPage,journey:journeyPage,planner:plannerPage,journal:journalPage,reflectionStudio:() => reflectionStudio.render(),portfolio:portfolioPage,career:careerPage,dictionary:dictionaryPage,profile:profilePage,scenario:scenarioPage,teacher:teacherPage,leader:leaderPage};
     if (!pages[view]) view = 'path';
     if (view === 'day' && !activePractice()) view = 'preparation';
     const body = pages[view]();
     root.innerHTML = nav() + '<main class="shell main" id="workspace" tabindex="-1">' + storageNotice() + ((role !== 'student' && !['teacher','leader'].includes(view)) ? '<p class="callout">Prezeráte si údaje ako ' + (role === 'teacher' ? 'pedagóg' : 'vedenie') + ' v lokálnej ukážke. ' + button('role-student','Prepnúť na žiaka','','text-link') + '</p>' : '') + (role === 'student' ? studentLayout(body) : body) + '</main>' + footer();
     applyDiaryFilter(); applyDictionaryFilter();
     guide?.sync();
+    reflectionStudio?.hydrate(root)?.catch?.(() => tell('Niektorú nahrávku sa nepodarilo načítať. Textové odpovede zostávajú dostupné.'));
     if (scroll) { window.scrollTo({top:0,behavior:'auto'}); document.querySelector('#workspace')?.focus({preventScroll:true}); }
   }
 
   function routeURL() {
     const url = new URL(location.href);
     url.searchParams.set('odbor',program.id); url.searchParams.delete('program'); url.searchParams.set('lang','sk');
-    url.hash = view === 'scenario' && scenarioId ? 'situacia-' + encodeURIComponent(scenarioId) : view === 'path' && openSkillId ? 'zrucnost-' + encodeURIComponent(openSkillId) : view === 'preparation' && preparationSearch.trim() ? 'priprava/hladat/' + (preparationTopicId || 'vsetko') + '/' + encodeURIComponent(preparationSearch.trim()) : view === 'preparation' && preparationSkillId ? 'priprava/uloha/' + encodeURIComponent(preparationSkillId) : view === 'preparation' && preparationTopicId ? 'priprava/cinnost/' + encodeURIComponent(preparationTopicId) : view === 'day' && activePractice() ? 'zmena/' + encodeURIComponent(activePractice().id) : view === 'journey' ? 'krok/' + journeyStage + (journeyRecordId ? '/' + encodeURIComponent(journeyRecordId) : '') : viewHashes[view] || 'moja-cesta';
+    url.hash = view === 'reflectionStudio' && reflectionStoryId ? 'reflexia/' + encodeURIComponent(reflectionStoryId) : view === 'scenario' && scenarioId ? 'situacia-' + encodeURIComponent(scenarioId) : view === 'path' && openSkillId ? 'zrucnost-' + encodeURIComponent(openSkillId) : view === 'preparation' && preparationSearch.trim() ? 'priprava/hladat/' + (preparationTopicId || 'vsetko') + '/' + encodeURIComponent(preparationSearch.trim()) : view === 'preparation' && preparationSkillId ? 'priprava/uloha/' + encodeURIComponent(preparationSkillId) : view === 'preparation' && preparationTopicId ? 'priprava/cinnost/' + encodeURIComponent(preparationTopicId) : view === 'day' && activePractice() ? 'zmena/' + encodeURIComponent(activePractice().id) : view === 'journey' ? 'krok/' + journeyStage + (journeyRecordId ? '/' + encodeURIComponent(journeyRecordId) : '') : viewHashes[view] || 'moja-cesta';
     return url;
   }
   function writeRoute(replace = false) { history[replace ? 'replaceState' : 'pushState'](null,'',routeURL()); }
   function go(page, options = {}) {
     if (!notRecording()) return;
-    flush();
+    flush(); reflectionStudio?.cancelSpeech();
     if (page === 'teacher' && role !== 'teacher') role = 'teacher';
     if (page === 'leader' && role !== 'leader') role = 'leader';
     view = page === 'day' && !activePractice() ? 'preparation' : page;
@@ -526,6 +533,7 @@
     if (!notRecording()) { const select = document.querySelector('#martin-program'); if (select) select.value = program.id; return; }
     flush();
     if (dialog.open) dialog.close();
+    reflectionStudio?.cancelSpeech(); window.MartinReflectionMedia.releaseURLs(); reflectionStoryId = '';
     program = selected; model = loadRecord(program); role = 'student'; view = 'path'; openSkillId = ''; scenarioId = ''; selectedPracticeId = ''; menuFilter = 'all'; mapGoal = false; portfolioFilter = ''; diaryFilter = ''; diaryOnlyReflection = false; dictionaryFilter = '';
     preparationTopicId = ''; preparationSkillId = ''; preparationSearch = ''; preparationHelp = false; journeyStage = 'preparation'; journeyRecordId = '';
     try { localStorage.setItem(PREFIX + 'selected-program',program.id); } catch { /* Personal progress is stored separately. */ }
@@ -550,6 +558,11 @@
     model.practices.push(practice); model.activePracticeId = practice.id; selectedPracticeId = practice.id; persist(true); go('day'); focusPracticeStep(practice);
     tell('Nácvik je založený. Vlastné zápisy sa priebežne ukladajú.');
   }
+  function legacyReflected(p) { return !!((p.reflection.success.trim() || p.reflection.audio) && p.reflection.next.trim() && p.reflection.selfLevel); }
+  function guidedComplete(p,record = model) {
+    const story = record.guidedReflections?.['practice:' + p.id];
+    return !!(story?.status === 'complete' && window.MartinReflectionModel.completion(story.answers).complete);
+  }
   function practiceStage(target, submit = false) {
     const p = activePractice();
     if (!guard(stageEditable(p),'Odovzdaný alebo potvrdený záznam teraz nemožno upravovať.') || !notRecording()) return;
@@ -560,10 +573,12 @@
       if (!guard(p.work.note.trim() || p.work.audio || p.work.photo,'Najskôr zachyťte postreh alebo doklad vlastnej práce.')) return;
     }
     if (submit) {
-      if (!guard((p.reflection.success.trim() || p.reflection.audio) && p.reflection.next.trim() && p.reflection.selfLevel,'Doplňte, čo sa podarilo, ďalší krok a vlastné hodnotenie výkonu.')) return;
+      if (!guard(legacyReflected(p) || guidedComplete(p),'Dokončite päť otázok reflexie a uložte ich do portfólia.')) return;
       p.status = 'pending'; p.teacherDraft = {checks:checksFor(skill(p.competencyId)).map(() => false),safe:false,name:'',comment:''};
     } else p.status = target;
-    p.updatedAt = now(); persist(true); render(); document.querySelector('#martin-practice')?.scrollIntoView({block:'start'});
+    p.updatedAt = now(); persist(true);
+    if (target === 'reflection' && !submit) { reflectionStudio.open(p.day,p.id); return; }
+    render(); document.querySelector('#martin-practice')?.scrollIntoView({block:'start'});
     if (submit) tell('Zápis čaká na skúšobné lokálne posúdenie.');
   }
   function reviewPractice(id, result) {
@@ -591,36 +606,73 @@
     openModal('roles','Vybrať pohľad','<p>Všetky pohľady pracujú s týmto profilom a týmto odborom v jednom prehliadači. Skúšobné hodnotenie nemá prihlásenie ani overenú identitu pedagóga.</p><div class="role-options">' + button('role-student','Žiak','','button') + button('role-teacher','Pedagóg · skúšobné hodnotenie','','button') + button('role-leader','Vedenie · lokálny prehľad','','button') + '</div>');
   }
   function editPlan(day) {
-    if (!guard(role === 'student','Plán praxe upravíte v pohľade žiaka.') || !guard(validDate(day),'Vyberte platný dátum.')) return;
+    if (!guard(role === 'student','Plán praxe upravíte v pohľade žiaka.') || !guard(validDate(day),'Vyberte platný dátum.') || !notRecording()) return;
     editingDate = day;
     const entry = model.calendar[day] || {title:'Odborná prax',place:'',note:'',competencyId:''};
     openModal('plan',dateLabel(day),'<form id="martin-plan-form"><label>Dátum praxe<input type="date" name="day" required value="' + esc(day) + '"></label><label>Názov praxe<input name="title" required maxlength="140" value="' + esc(entry.title) + '"></label><label>Pracovisko alebo miesto<input name="place" maxlength="180" value="' + esc(entry.place) + '"></label><label>Súvisiaca zručnosť<select name="competencyId"><option value="">Bez konkrétnej zručnosti</option>' + program.competencies.map(c => '<option value="' + esc(c.id) + '"' + (c.id === entry.competencyId ? ' selected' : '') + '>' + esc(c.title) + '</option>').join('') + '</select></label><label>Vlastná poznámka<textarea name="note" maxlength="6000">' + esc(entry.note) + '</textarea></label><p id="martin-plan-error" role="alert"></p><div class="actions"><button type="submit" class="button primary">Uložiť do kalendára a denníka</button>' + button('modal-close','Zavrieť','','button') + '</div></form>' + (model.calendar[day] ? '<details><summary>Odstrániť tento plánovaný termín</summary><p>Odstráni sa len plán. Záznamy vykonanej praxe a reflexia v denníku zostanú uložené.</p>' + button('plan-delete','Odstrániť plánovaný termín',day,'button') + '</details>' : ''));
   }
   function editReflection(day) {
-    if (!guard(role === 'student','Reflexiu upravíte v pohľade žiaka.') || !guard(validDate(day),'Vyberte platný dátum.')) return;
-    editingDate = day;
-    openModal('reflection','Moja reflexia · ' + dateLabel(day),'<form id="martin-reflection-form"><label>Čo sa dnes podarilo a čo skúsim nabudúce?<textarea name="reflection" data-ms-daily-reflection maxlength="6000">' + esc(model.dailyReflections[day] || '') + '</textarea></label><p>Rozpísaná reflexia sa ukladá priebežne.</p><button type="submit" class="button primary">Uložiť a zavrieť</button></form>');
+    if (!guard(role === 'student','Reflexiu upravíte v pohľade žiaka.') || !guard(validDate(day),'Vyberte platný dátum.') || !notRecording()) return;
+    if (dialog.open) dialog.close();
+    reflectionStudio.open(day);
   }
   function exportEnvelope(record = model, p = program) {
-    return {format:'majster-sveta-martin',version:1,exportedAt:now(),school:DATA.school.name,programId:p.id,programCode:p.code,programTitle:p.title,source:{filename:p.source.filename,sha256:p.source.sha256 || ''},assessmentMode:'local-demo-unverified-identity',assessmentNotice:'Skúšobné lokálne hodnotenia bez overenia identity; nejde o autentifikované potvrdenie školy ani školskú klasifikáciu.',record};
+    return {format:'majster-sveta-martin',version:2,exportedAt:now(),school:DATA.school.name,programId:p.id,programCode:p.code,programTitle:p.title,source:{filename:p.source.filename,sha256:p.source.sha256 || ''},assessmentMode:'local-demo-unverified-identity',assessmentNotice:'Skúšobné lokálne hodnotenia bez overenia identity; nejde o autentifikované potvrdenie školy ani školskú klasifikáciu.',record};
   }
   function download(value, filename, mime = 'application/json') {
     const blob = new Blob([typeof value === 'string' ? value : JSON.stringify(value,null,2)],{type:mime}), url = URL.createObjectURL(blob), anchor = document.createElement('a');
     anchor.href = url; anchor.download = filename; document.body.append(anchor); anchor.click(); anchor.remove(); setTimeout(() => URL.revokeObjectURL(url),2000);
   }
-  function exportRecords() { flush(); download(exportEnvelope(),'majster-sveta-martin-' + program.id + '-' + dateStamp() + '.json'); }
+  async function completeExport(record = model, p = program) {
+    const snapshot = JSON.parse(JSON.stringify(record));
+    const envelope = {...exportEnvelope(snapshot,p),audioAssets:await window.MartinReflectionMedia.exportAssets(snapshot)};
+    if (new Blob([JSON.stringify(envelope,null,2)]).size > 50 * 1024 * 1024) throw new Error('Úplná záloha presahuje 50 MB. Zápisy zostávajú v zariadení; čiastočnú zálohu nevytvárame.');
+    return envelope;
+  }
+  async function exportRecords(id = '') {
+    if (!notRecording()) return;
+    flush();
+    const p = programById(id) || program, record = cached.get(p.id) || model;
+    mediaBusy = true; guide?.sync();
+    try { download(await completeExport(record,p),'majster-sveta-martin-' + p.id + '-' + dateStamp() + '.json'); tell('Záloha obsahuje zápisy aj hlasové odpovede.'); }
+    catch (error) { tell(error.message || 'Úplnú zálohu sa nepodarilo pripraviť. Zápisy zostávajú zachované.'); }
+    finally { mediaBusy = false; guide?.sync(); }
+  }
   async function importFile(file) {
-    if (!file) return;
+    if (!file || !notRecording()) return;
+    const p = program;
+    mediaBusy = true; importCandidate = null; importAudioAssets = []; guide?.sync();
     try {
-      if (file.size > 20 * 1024 * 1024) throw new Error('Záloha je príliš veľká. Maximálna veľkosť je 20 MB.');
+      if (file.size > 50 * 1024 * 1024) throw new Error('Záloha je príliš veľká. Maximálna veľkosť je 50 MB.');
       const envelope = JSON.parse(await file.text());
-      if (!envelope || envelope.format !== 'majster-sveta-martin' || envelope.version !== 1) throw new Error('Tento súbor nie je podporovaná záloha aplikácie Majster sveta · Martin.');
-      if (envelope.programId !== program.id || envelope.programCode !== program.code) throw new Error('Záloha patrí do iného odboru. Najskôr prepnite na príslušný odbor.');
+      if (!envelope || envelope.format !== 'majster-sveta-martin' || ![1,2].includes(envelope.version)) throw new Error('Tento súbor nie je podporovaná záloha aplikácie Majster sveta · Martin.');
+      if (envelope.programId !== p.id || envelope.programCode !== p.code) throw new Error('Záloha patrí do iného odboru. Najskôr prepnite na príslušný odbor.');
       if (envelope.assessmentMode !== 'local-demo-unverified-identity') throw new Error('V zálohe chýba označenie skúšobného lokálneho hodnotenia.');
-      if ((envelope.source?.sha256 || '') !== (program.source.sha256 || '')) throw new Error('Záloha vznikla s inou verziou podkladu. Bez kontroly výsledkov ju nemožno zlúčiť.');
-      importCandidate = validateRecord(envelope.record,program);
-      openModal('import','Obnoviť záznamy tohto odboru?','<p><b>' + esc(program.code + ' · ' + program.title) + '</b></p><p>Profil v zálohe: ' + esc(importCandidate.student.name) + '. Záznamy praxe: ' + importCandidate.practices.length + '. Plánované dni: ' + Object.keys(importCandidate.calendar).length + '.</p><p>Po obnovení záloha nahradí aktuálne údaje iba tohto odboru. Najskôr sa stiahne záloha súčasného profilu. Ostatné odbory zostanú uložené samostatne.</p><p>Importované hodnotenia zostanú skúšobnými lokálnymi záznamami bez overenia identity.</p><div class="actions">' + button('import-confirm','Stiahnuť súčasnú zálohu a obnoviť','','button primary') + button('modal-close','Ponechať súčasné údaje','','button') + '</div>');
-    } catch (error) { importCandidate = null; tell(error instanceof SyntaxError ? 'Súbor neobsahuje platný JSON. Nič sa nezmenilo.' : error.message); }
+      if ((envelope.source?.sha256 || '') !== (p.source.sha256 || '')) throw new Error('Záloha vznikla s inou verziou podkladu. Bez kontroly výsledkov ju nemožno zlúčiť.');
+      const candidate = validateRecord(envelope.record,p), assets = envelope.audioAssets || [];
+      await window.MartinReflectionMedia.validateAssets(p.id,assets,candidate);
+      if (program !== p) throw new Error('Zvolený odbor sa zmenil. Zálohu otvorte znova.');
+      importCandidate = candidate; importAudioAssets = assets; mediaBusy = false;
+      openModal('import','Obnoviť záznamy tohto odboru?','<p><b>' + esc(p.code + ' · ' + p.title) + '</b></p><p>Profil v zálohe: ' + esc(candidate.student.name) + '. Záznamy praxe: ' + candidate.practices.length + '. Vedené reflexie: ' + Object.keys(candidate.guidedReflections).length + '. Hlasové odpovede: ' + assets.length + '.</p><p>Po obnovení záloha nahradí aktuálne údaje iba tohto odboru. Najskôr sa stiahne úplná záloha súčasného profilu aj s hlasovými odpoveďami.</p><p>Importované hodnotenia zostanú skúšobnými lokálnymi záznamami bez overenia identity.</p><div class="actions">' + button('import-confirm','Stiahnuť súčasnú zálohu a obnoviť','','button primary') + button('modal-close','Ponechať súčasné údaje','','button') + '</div>');
+    } catch (error) { importCandidate = null; importAudioAssets = []; tell(error instanceof SyntaxError ? 'Súbor neobsahuje platný JSON. Nič sa nezmenilo.' : error.message); }
+    finally { mediaBusy = false; guide?.sync(); }
+  }
+  async function confirmImport() {
+    if (!importCandidate || importCandidate.programId !== program.id || !notRecording()) return;
+    const candidate = importCandidate, assets = importAudioAssets, p = program;
+    mediaBusy = true; guide?.sync();
+    try {
+      const backup = await completeExport(model,p);
+      await window.MartinReflectionMedia.validateAssets(p.id,assets,candidate);
+      download(backup,'majster-sveta-martin-' + p.id + '-pred-obnovou-' + dateStamp() + '.json');
+      if (invalidRaw) download(invalidRaw,'majster-sveta-martin-' + p.id + '-povodne-udaje.json');
+      await window.MartinReflectionMedia.importAssets(p.id,assets,candidate);
+      if (program !== p) throw new Error('Zvolený odbor sa zmenil. Pôvodný profil zostáva zachovaný.');
+      window.MartinReflectionMedia.releaseURLs();
+      model = candidate; importCandidate = null; importAudioAssets = []; invalidRaw = null; storageProblem = ''; storageIssues.delete(p.id); storedVersions.set(p.id,storageRead(recordKey(p.id))); cached.set(p.id,model); selectedPracticeId = ''; reflectionStoryId = ''; persist(true);
+      mediaBusy = false; dialog.close(); go('path'); tell(storageProblem || 'Záloha tohto odboru je obnovená vrátane hlasových odpovedí.');
+    } catch (error) { tell(error.message || 'Obnovu sa nepodarilo dokončiť. Pôvodný profil zostáva zachovaný.'); }
+    finally { mediaBusy = false; guide?.sync(); }
   }
 
   function validateRecord(input, p) {
@@ -640,7 +692,7 @@
       return result;
     };
     const find = value => { const c = p.competencies.find(item => item.id === value); if (!c) fail('Záznam odkazuje na zručnosť mimo zvoleného odboru.'); return c; };
-    if (!obj(input) || input.version !== 1 || input.programId !== p.id || input.programCode !== p.code || !obj(input.student)) fail('Záloha nepatrí do zvoleného odboru alebo má inú verziu.');
+    if (!obj(input) || ![1,2].includes(input.version) || input.programId !== p.id || input.programCode !== p.code || !obj(input.student)) fail('Záloha nepatrí do zvoleného odboru alebo má inú verziu.');
     if (input.sourceHash !== (p.source.sha256 || '')) fail('Záznam patrí k inej verzii zdrojového profilu. Pôvodné údaje zostávajú zachované.');
     if (input.student.id !== 'student') fail();
     const year = String(input.student.year ?? '');
@@ -669,15 +721,19 @@
       if (!parsed.createdAt || !parsed.updatedAt) fail();
       const prepared = parsed.preparation.checks.every(Boolean) && !!(parsed.preparation.note.trim() || parsed.preparation.audio);
       const documented = !!(parsed.work.note.trim() || parsed.work.audio || parsed.work.photo);
-      const reflected = !!((parsed.reflection.success.trim() || parsed.reflection.audio) && parsed.reflection.next.trim() && parsed.reflection.selfLevel);
       if (parsed.status !== 'preparation' && !prepared) fail('Pokročilý stav nácviku nemá dokončenú prípravu.');
       if (['reflection','pending','returned','approved'].includes(parsed.status) && !documented) fail('Záznam nemá doklad alebo postreh z vykonanej práce.');
-      if (['pending','returned','approved'].includes(parsed.status) && !reflected) fail('Odovzdanému výkonu chýba dokončená reflexia a ďalší krok.');
       if (parsed.reviews.some((r,i) => r.result === 'approved' && (parsed.status !== 'approved' || i !== parsed.reviews.length - 1))) fail('Potvrdenie musí byť posledným hodnotením ukončeného výkonu.');
       if (parsed.status === 'approved' && parsed.reviews.at(-1)?.result !== 'approved') fail('Potvrdený výkon nemá zodpovedajúci záznam skúšobného posúdenia.');
       if (parsed.status === 'returned' && parsed.reviews.at(-1)?.result !== 'returned') fail();
       return parsed;
     });
+    result.guidedReflections = window.MartinReflectionValidation.validateStories(input.guidedReflections,p,result.practices);
+    for (const practice of result.practices) {
+      const story = result.guidedReflections['practice:' + practice.id];
+      const previouslyCompletedReturn = practice.status === 'returned' && !!story?.completedAt;
+      if (['pending','returned','approved'].includes(practice.status) && !legacyReflected(practice) && !guidedComplete(practice,result) && !previouslyCompletedReturn) fail('Odovzdanému výkonu chýba dokončená reflexia a ďalší krok.');
+    }
     const attained = new Map();
     const confirmations = result.practices.filter(item => item.status === 'approved').sort((a,b) => Date.parse(a.reviews.at(-1).reviewedAt) - Date.parse(b.reviews.at(-1).reviewedAt) || a.level - b.level);
     for (const practice of confirmations) {
@@ -801,6 +857,8 @@
     'practice-next':value => practiceStage(value),
     'practice-stage':value => { if (['preparation','practice','reflection'].includes(value)) practiceStage(value); },
     'practice-submit':() => practiceStage('pending',true),
+    'practice-reflection':value => { const p = model.practices.find(item => item.id === value); if (p && notRecording()) reflectionStudio.open(p.day,p.id); },
+    'submit-reflected-practice':value => { const p = model.practices.find(item => item.id === value); if (!p || !notRecording() || !guard(role === 'student' && ['reflection','returned'].includes(p.status))) return; selectedPracticeId = p.id; practiceStage('pending',true); if (p.status === 'pending') go('day'); },
     'portfolio-skill':value => { if (!skill(value)) return; portfolioFilter = value; go('portfolio'); },
     'portfolio-all':() => { portfolioFilter = ''; render(); },
     'role':roleDialog,
@@ -811,7 +869,7 @@
     'review-approve':value => reviewPractice(value,'approved'),
     'review-return':value => reviewPractice(value,'returned'),
     'profile-edit':editProfile,
-    'modal-close':() => dialog.close(),
+    'modal-close':() => { if (notRecording()) dialog.close(); },
     'plan-edit':editPlan,
     'plan-delete':value => { if (!guard(role === 'student') || !validDate(value)) return; delete model.calendar[value]; persist(true); dialog.close(); render(); tell('Plánovaný termín je odstránený. Záznamy vykonanej praxe zostali zachované.'); },
     'day-reflection':editReflection,
@@ -828,20 +886,17 @@
     'photo-remove':() => { const p = activePractice(); if (!guard(stageEditable(p)) || !notRecording()) return; p.work.photo = ''; persist(); render(); },
     'print':() => { if (notRecording()) { flush(); window.print(); } },
     'export':exportRecords,
-    'export-cached':value => { flush(); const p = programById(value), record = cached.get(value); if (p && record) download(exportEnvelope(record,p),'majster-sveta-martin-' + p.id + '-' + dateStamp() + '.json'); },
+    'export-cached':exportRecords,
     'export-invalid':() => { if (invalidRaw) download(invalidRaw,'majster-sveta-martin-' + program.id + '-povodne-udaje.json'); },
-    'import-confirm':() => {
-      if (!importCandidate || importCandidate.programId !== program.id || !notRecording()) return;
-      download(exportEnvelope(),'majster-sveta-martin-' + program.id + '-pred-obnovou-' + dateStamp() + '.json');
-      if (invalidRaw) download(invalidRaw,'majster-sveta-martin-' + program.id + '-povodne-udaje.json');
-      model = importCandidate; importCandidate = null; invalidRaw = null; storageProblem = ''; storageIssues.delete(program.id); storedVersions.set(program.id,storageRead(recordKey(program.id))); cached.set(program.id,model); selectedPracticeId = ''; persist(true); dialog.close(); go('path'); tell(storageProblem || 'Záloha tohto odboru je obnovená. Ostatné odbory zostali nezmenené.');
-    }
+    'import-confirm':confirmImport
   };
 
   document.addEventListener('click',event => {
     const el = event.target.closest('[data-ms-action]'); if (!el || el.disabled) return;
+    if (el.dataset.msAction.startsWith('rf-')) { event.preventDefault(); Promise.resolve(reflectionStudio.action(el.dataset.msAction,el.dataset.value || '')).catch(() => tell('Odpoveď sa nepodarilo spracovať. Predchádzajúci zápis zostáva zachovaný.')); return; }
     const action = actions[el.dataset.msAction]; if (!action) return;
     event.preventDefault();
+    if (el.dataset.msAction !== 'record-stop' && !notRecording()) return;
     try { const result = action(el.dataset.value || '',el); if (result?.catch) result.catch(() => tell('Krok sa nepodarilo dokončiť. Vaše uložené záznamy zostávajú zachované.')); }
     catch (error) { console.error('Majster sveta:',error); tell('Krok sa nepodarilo dokončiť. Uložené záznamy zostávajú zachované.'); }
   });
@@ -853,6 +908,7 @@
   },true);
   document.addEventListener('input',event => {
     const el = event.target;
+    if (el.hasAttribute('data-rf-text')) { reflectionStudio.input(el); return; }
     if (el.id === 'martin-prepare-search') {
       preparationSearch = el.value.slice(0,160);
       const results = document.querySelector('#ms-prep-results');
@@ -878,6 +934,7 @@
   });
   document.addEventListener('change',event => {
     const el = event.target;
+    if (['ms-reflection-skill','ms-reflection-source'].includes(el.id)) { reflectionStudio.change(el); return; }
     if (el.id === 'martin-program') { switchProgram(el.value); return; }
     if (el.id === 'martin-plan-year') { const value = Number(el.value); if (Number.isInteger(value) && value >= 1900 && value <= 2200) { planYear = value; render(); } return; }
     if (el.id === 'martin-import-file') { importFile(el.files?.[0]); return; }
@@ -907,7 +964,8 @@
     }
     if (form.id === 'martin-reflection-form' && role === 'student' && validDate(editingDate)) { model.dailyReflections[editingDate] = String(fields.get('reflection') || '').slice(0,6000); persist(true); dialog.close(); render(); tell('Denná reflexia je uložená.'); }
   });
-  dialog.addEventListener('close',() => { flush(); modalKind = ''; importCandidate = null; if (view === 'journal') render(); });
+  dialog.addEventListener('cancel',event => { if (!notRecording()) event.preventDefault(); });
+  dialog.addEventListener('close',() => { flush(); modalKind = ''; importCandidate = null; importAudioAssets = []; if (view === 'journal') render(); });
   let draggedDay = '';
   document.addEventListener('dragstart',event => { draggedDay = role === 'student' ? event.target.closest('[data-ms-drag-day]')?.dataset.msDragDay || '' : ''; if (draggedDay) event.dataTransfer.setData('text/plain',draggedDay); });
   document.addEventListener('dragend',() => { draggedDay = ''; });
@@ -921,12 +979,12 @@
   let printDetails = [];
   window.addEventListener('beforeprint',() => { printDetails = [...root.querySelectorAll('details')].filter(el => !el.open); printDetails.forEach(el => { el.open = true; }); });
   window.addEventListener('afterprint',() => { printDetails.forEach(el => { if (el.isConnected) el.open = false; }); printDetails = []; });
-  window.addEventListener('beforeunload',event => { flush(); if (recording || recordingRequest || mediaBusy || storageIssues.size) { event.preventDefault(); event.returnValue = ''; } });
+  window.addEventListener('beforeunload',event => { flush(); if (recording || recordingRequest || mediaBusy || reflectionStudio?.busy() || storageIssues.size) { event.preventDefault(); event.returnValue = ''; } });
   window.addEventListener('pagehide',flush);
   document.addEventListener('visibilitychange',() => { if (document.visibilityState === 'hidden') flush(); });
   window.addEventListener('storage',event => {
     if (event.key !== PREFIX + recordKey(program.id) || event.newValue === storedVersions.get(program.id)) return;
-    if (pendingStorage || recording || recordingRequest || mediaBusy || dialog.open || storageProblem) { tell('Údaje sa zmenili v ďalšej karte. Pred obnovením stránky si stiahnite zálohu rozpracovaného zápisu.'); return; }
+    if (pendingStorage || recording || recordingRequest || mediaBusy || reflectionStudio?.busy() || dialog.open || storageProblem) { tell('Údaje sa zmenili v ďalšej karte. Pred obnovením stránky si stiahnite zálohu rozpracovaného zápisu.'); return; }
     try { if (!event.newValue) return; const next = validateRecord(JSON.parse(event.newValue),program); model = next; cached.set(program.id,model); storedVersions.set(program.id,event.newValue); render(); tell('Načítali sa zmeny uložené v ďalšej karte.'); }
     catch { tell('Zmeny z druhej karty sa nepodarilo overiť. Váš otvorený záznam zostáva zachovaný.'); }
   });
@@ -934,9 +992,11 @@
     const search = new URLSearchParams(location.search), programId = search.get('odbor') || search.get('program');
     if (programId && programId !== program.id && programById(programId)) switchProgram(programId,false);
     let hash; try { hash = decodeURIComponent(location.hash.slice(1)); } catch { hash = ''; }
+    reflectionStudio?.cancelSpeech(); reflectionStoryId = '';
     openSkillId = ''; scenarioId = ''; preparationTopicId = ''; preparationSkillId = ''; preparationSearch = ''; preparationHelp = false; journeyRecordId = ''; journeyStage = 'preparation';
     const route = Object.entries(viewHashes).find(([,value]) => value === hash);
-    if (hash.startsWith('zrucnost-') && skill(hash.slice(9))) { view = 'path'; openSkillId = hash.slice(9); menuFilter = 'all'; }
+    if (hash.startsWith('reflexia/') && model.guidedReflections[hash.slice('reflexia/'.length)]) { view = 'reflectionStudio'; reflectionStoryId = hash.slice('reflexia/'.length); }
+    else if (hash.startsWith('zrucnost-') && skill(hash.slice(9))) { view = 'path'; openSkillId = hash.slice(9); menuFilter = 'all'; }
     else if (hash.startsWith('situacia-') && (program.scenarios || []).some(s => s.id === hash.slice(9))) { view = 'scenario'; scenarioId = hash.slice(9); }
     else if (hash.startsWith('priprava/hladat/')) { view = 'preparation'; const parts = hash.split('/'); preparationTopicId = practiceTopics().some(t => t.id === parts[2]) ? parts[2] : ''; preparationSearch = parts.slice(3).join('/').slice(0,160); }
     else if (hash.startsWith('priprava/uloha/') && skill(hash.slice('priprava/uloha/'.length))) { view = 'preparation'; preparationSkillId = hash.slice('priprava/uloha/'.length); preparationTopicId = topicForSkill(preparationSkillId)?.id || ''; }
@@ -949,8 +1009,15 @@
   }
   window.addEventListener('hashchange',() => { if (notRecording()) { flush(); readRoute(); } else writeRoute(true); });
   window.addEventListener('popstate',() => { if (notRecording()) { flush(); readRoute(); } else writeRoute(true); });
+  reflectionStudio = window.MartinReflectionStudio.create({
+    getContext:() => ({program,model,storyId:reflectionStoryId,role}),
+    externalBusy:() => !!(recording || recordingRequest || mediaBusy),
+    save:immediate => { persist(immediate); return !storageProblem && !invalidRaw; },
+    render:() => render(), tell, today:dateStamp,
+    openStory:id => { reflectionStoryId = id; go('reflectionStudio'); }
+  });
   if (window.MartinGuide?.create) guide = window.MartinGuide.create({
-    getContext:() => ({program,programs,role,hasActivePractice:!!resumePractice(),activeStage:resumePractice()?.status || '',recording:!!(recording || recordingRequest || mediaBusy)}),
+    getContext:() => ({program,programs,role,hasActivePractice:!!resumePractice(),activeStage:resumePractice()?.status || '',recording:!!(recording || recordingRequest || mediaBusy || reflectionStudio?.busy())}),
     navigate:runGuideAction
   });
   window.matchMedia('(min-width:1100px)').addEventListener('change',event => { const panel = document.querySelector('.ms-journey-panel'); if (panel) panel.open = event.matches; });

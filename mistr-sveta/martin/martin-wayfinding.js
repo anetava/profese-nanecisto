@@ -11,7 +11,7 @@
   ];
   const stageIndex = {preparation:1, practice:2, reflection:3, returned:3, pending:4, approved:4};
   const statusLabels = {preparation:'Príprava', practice:'Na praxi', reflection:'Reflexia', returned:'Na doplnenie', pending:'Čaká na posúdenie', approved:'Lokálne potvrdené'};
-  const pages = {path:'Moja cesta', planner:'Plánovač praxe', journal:'Denník praxe', portfolio:'Moje portfólio', career:'Kariérna mapa', dictionary:'Slovník', profile:'Profil odboru', scenario:'Modelová situácia'};
+  const pages = {reflectionStudio:'Reflexia krok za krokom',path:'Moja cesta', planner:'Plánovač praxe', journal:'Denník praxe', portfolio:'Moje portfólio', career:'Kariérna mapa', dictionary:'Slovník', profile:'Profil odboru', scenario:'Modelová situácia'};
 
   function location(context = {}) {
     if (context.view === 'preparation') {
@@ -47,6 +47,7 @@
 
   function tip(context) {
     const status = context.practice?.status;
+    if (context.view === 'reflectionStudio') return {text:'Venujte sa vždy jednej otázke. Stačí krátka hlasová odpoveď, vlastné slová alebo výber. Dokončenú reflexiu nájdete v portfóliu.',label:'Môj denník',action:'go',value:'journal'};
     if (context.view === 'preparation') {
       if (context.selectedSkillTitle) return {text:'Prečítajte si zadanie a postup. Ak úloha zodpovedá Vašej dnešnej praxi, môžete začať prípravu.', label:'Pozrieť vybranú úlohu', action:'journey-current'};
       if (context.selectedTopicTitle) return {text:'Z tejto oblasti vyberte jednu úlohu podľa zadania na pracovisku. Pri výbere si môžete prečítať jej vysvetlenie.', label:'Vybrať jednu úlohu', action:'journey-current'};
@@ -63,7 +64,7 @@
       action:context.practice ? 'journey-current' : 'preparation-home'
     };
     if (context.view === 'planner') return {text:'Naplánujte prax podľa svojho rozvrhu. Keď viete, čo Vás čaká, vyberte si úlohu na prípravu.', label:'Vybrať úlohu na prax', action:'preparation-home'};
-    if (context.view === 'portfolio') return {text:'Tu sú doklady s lokálnym posúdením. Rozpracované aj odovzdané zápisy nájdete v denníku.', label:'Otvoriť môj denník', action:'go', value:'journal'};
+    if (context.view === 'portfolio') return {text:'Tu vidíte vlastné dokončené reflexie aj samostatne posúdené výkony. Rozpracované zápisy zostávajú v denníku.', label:'Otvoriť môj denník', action:'go', value:'journal'};
     if (context.view === 'profile') return {text:'Profil ukazuje, čo sa vo Vašom odbore učíte. Začať môžete jednou konkrétnou zručnosťou.', label:'Pozrieť moje zručnosti', action:'go', value:'path'};
     if (context.view === 'career') return {text:'Spojte svoj cieľ s konkrétnou zručnosťou a vyberte si najbližší nácvik.', label:'Vybrať úlohu na prax', action:'preparation-home'};
     if (context.view === 'dictionary') return {text:'Otvorte pojem a prečítajte si vysvetlenie. Potom sa môžete vrátiť ku svojej úlohe.', label:context.hasUnfinished ? 'Späť k mojej praxi' : 'Vybrať úlohu na prax', action:context.hasUnfinished ? 'journey-current' : 'preparation-home'};
@@ -75,6 +76,7 @@
 
   function currentPageStep(context, processIndex) {
     if (context.view === 'preparation') return 0;
+    if (context.view === 'reflectionStudio') return 3;
     if (context.view === 'day') return processIndex;
     if (context.view === 'journey') {
       const index = steps.findIndex(step => step.id === context.journeyStage);
@@ -84,6 +86,7 @@
   }
 
   function record(context, choosing) {
+    if (context.view === 'reflectionStudio' && !context.practice) return '<div class="ms-journey-record"><small>Moja reflexia dňa</small><p>Päť otázok o vlastnej skúsenosti</p></div>';
     if (choosing) {
       const selected = context.selectedSkillTitle || context.selectedTopicTitle || context.programTitle;
       return '<div class="ms-journey-record"><small>Prvý krok · výber úlohy</small>' + (selected ? '<p>' + esc(selected) + '</p>' : '') + '</div>';
@@ -97,6 +100,7 @@
 
   function stepHint(step, index, state, context, choosing, activePageStep) {
     if (choosing) return index === 0 ? (context.selectedSkillTitle ? 'Úloha je vybraná · ešte nezačatá' : context.selectedTopicTitle ? 'Vyberte jednu konkrétnu úlohu' : 'Začnite podľa zadania') : step.next;
+    if (context.view === 'reflectionStudio' && !context.practice && index === 3) return 'Moja reflexia dňa';
     if (context.view === 'journey' && activePageStep === index) return 'Práve si prezeráte tento krok';
     if (state === 'done') return index === 4 ? 'Doklad je v portfóliu' : 'Uložené v zápise';
     if (state === 'current') {
@@ -112,10 +116,11 @@
     const status = context.practice?.status;
     const progress = choosing ? 0 : (stageIndex[status] ?? 0);
     const complete = !choosing && status === 'approved';
+    const independentReflection = context.view === 'reflectionStudio' && !context.practice;
     const activePageStep = currentPageStep(context,progress);
     const next = tip(context);
     const list = steps.map((step,index) => {
-      const state = complete || index < progress ? 'done' : index === progress ? 'current' : 'next';
+      const state = independentReflection ? (index === 3 ? 'current' : 'next') : complete || index < progress ? 'done' : index === progress ? 'current' : 'next';
       const marker = state === 'done' ? '✓' : String(index + 1);
       const isViewed = activePageStep === index;
       return '<li data-state="' + state + '"' + (isViewed ? ' data-viewed="true"' : '') + '><button type="button" data-ms-action="journey-step" data-value="' + step.id + '"' + (isViewed ? ' aria-current="step"' : '') + '><span class="ms-step-marker" aria-hidden="true">' + marker + '</span><span><strong>' + step.title + '</strong><small>' + esc(stepHint(step,index,state,context,choosing,activePageStep)) + '</small></span></button></li>';
