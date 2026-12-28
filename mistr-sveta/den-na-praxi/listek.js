@@ -129,15 +129,15 @@ function pathPage() {
   return '<div class="menu-page">' + passportIntro(p, model) + bonInvitation() + lunchInvitation(model) + mySkillShelf(p,model) + portfolioMap(p, model) +
     '<div class="menu-controls"><h2>' + t('Můj lístek dovedností', 'Môj lístok zručností') + '</h2><div class="menu-filters" role="group" aria-label="' + t('Zobrazit dovednosti', 'Zobraziť zručnosti') + '">' +
     filters.map(([key, label]) => action('menu-filter', label, key, 'choice', 'aria-pressed="' + (menuFilter === key) + '"')).join('') +
-    '</div></div>' + (sections || '<p>' + t('Zatím tu není potvrzená dovednost. První přibude po hodnocení pedagogem.', 'Zatiaľ tu nie je potvrdená zručnosť. Prvá pribudne po hodnotení pedagógom.') + '</p>') +
+    '</div></div>' + (sections ? '<div class="chapter-grid">' + sections + '</div>' : '<p>' + t('Zatím tu není potvrzená dovednost. První přibude po hodnocení pedagogem.', 'Zatiaľ tu nie je potvrdená zručnosť. Prvá pribudne po hodnotení pedagógom.') + '</p>') +
     '<details class="menu-detail-fold menu-program"><summary>' + t('Profil absolventa a výukové moduly', 'Profil absolventa a výučbové moduly') +
     '</summary><p>' + html(cook ? t('Od přípravy surovin k samostatnému výdeji.', 'Od prípravy surovín k samostatnému výdaju.') :
       t('Od prvního prostření k samostatné obsluze hostů.', 'Od prvého prestretia k samostatnej obsluhe hostí.')) +
     ' ' + t('Pracovní mapa oboru Kuchař–číšník. Přiřazení ke svému vzdělávacímu programu ověřuje škola.', 'Pracovná mapa odboru kuchár–čašník. Priradenie k svojmu vzdelávaciemu programu overuje škola.') +
-    '</p>' + cat().modules.filter(mod => all.some(c => c.module === mod.id)).map(mod =>
+    '</p><div class="module-grid">' + cat().modules.filter(mod => all.some(c => c.module === mod.id)).map(mod =>
       '<details><summary>' + html(mod.title) + '</summary><p>' + html(mod.description) + '</p>' +
       all.filter(c => c.module === mod.id).map(c => action('detail', menuSkillName(c) + ' →', c.code, 'text-link')).join(' ') + '</details>'
-    ).join('') + '<a href="archiv.html">' + t('Další aktivity původní akademie', 'Ďalšie aktivity pôvodnej akadémie') + ' ↗</a></details></div>';
+    ).join('') + '</div><a href="archiv.html">' + t('Další aktivity původní akademie', 'Ďalšie aktivity pôvodnej akadémie') + ' ↗</a></details></div>';
 }
 
 function openMenuSkill(code) {
