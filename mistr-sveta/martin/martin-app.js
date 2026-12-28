@@ -49,7 +49,7 @@
   };
   const programPhoto = () => photoFor(program,...program.areas);
   const areaPhoto = a => photoFor(a,program,...program.areas);
-  const competencyPhoto = c => photoFor(c,area(c?.areaId),program,...program.areas);
+  const competencyPhoto = c => window.MartinSkillPhotos?.photoFor(c,program) || photoFor(c,area(c?.areaId),program,...program.areas);
   const scenarioPhoto = s => photoFor(s,...(s.competencyIds || []).flatMap(id => {
     const c = skill(id); return [c,area(c?.areaId)];
   }),program,...program.areas);
@@ -306,7 +306,9 @@
         const item = states.get(c.id);
         const status = mapGoal ? 'Náhľad cieľa · úroveň 3/3' : item.status;
         const reflectionLabel = !mapGoal && item.hasReflection && item.level > 0 ? ' · S reflexiou' : '';
-        return '<li data-level="' + item.level + '" data-badge-state="' + item.state + '"><button type="button" class="map-skill-link ms-skill-badge" data-ms-action="skill" data-value="' + esc(c.id) + '"><span class="ms-skill-emblem" aria-hidden="true">' + icon + (!mapGoal && item.hasReflection ? reflectionDot : '') + '</span><span class="ms-skill-copy"><strong>' + esc(c.title) + '</strong><span class="ms-skill-status">' + esc(status + reflectionLabel) + '</span></span><span class="ms-skill-level" aria-hidden="true">' + [1,2,3].map(level => '<i data-filled="' + (mapGoal || item.level >= level) + '"></i>').join('') + '</span></button></li>';
+        const skillImage = esc(imageURL(competencyPhoto(c).src));
+        const visual = '<span class="ms-skill-photo" aria-hidden="true"><img src="' + skillImage + '" class="ms-skill-photo-base" alt="" loading="lazy" decoding="async"><img src="' + skillImage + '" class="ms-skill-photo-colour" alt="" loading="lazy" decoding="async"></span>';
+        return '<li data-level="' + item.level + '" data-badge-state="' + item.state + '"><button type="button" class="map-skill-link ms-skill-badge" data-ms-action="skill" data-value="' + esc(c.id) + '"><span class="ms-skill-emblem" aria-hidden="true">' + visual + (!mapGoal && item.hasReflection ? reflectionDot : '') + '</span><span class="ms-skill-copy"><strong>' + esc(c.title) + '</strong><span class="ms-skill-status">' + esc(status + reflectionLabel) + '</span></span><span class="ms-skill-level" aria-hidden="true">' + [1,2,3].map(level => '<i data-filled="' + (mapGoal || item.level >= level) + '"></i>').join('') + '</span></button></li>';
       }).join('');
       return '<details class="map-group" name="martin-badge-areas" data-chapter="' + esc(a.id) + '" data-badge-state="' + state + '"><summary><span class="ms-area-emblem" aria-hidden="true">' + ring + icon + (!mapGoal && hasReflection ? reflectionDot : '') + '</span><span class="map-group-name">' + esc(meta.label) + '</span><span class="ms-area-status">' + (mapGoal ? skills.length + ' z ' + skills.length + ' v cieli' : earned + ' z ' + skills.length + ' získaných') + '</span><span class="ms-badge-explore" aria-hidden="true">Pozrieť zručnosti <span>↗</span></span><span class="map-caret" aria-hidden="true">⌄</span></summary>' + (meta.label === a.title ? '' : '<h3 class="ms-badge-area-heading">' + esc(a.title) + '</h3>') + '<ul class="ms-badge-skills">' + skillBadges + '</ul></details>';
     }).join('');
