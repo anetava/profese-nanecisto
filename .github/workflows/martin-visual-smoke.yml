@@ -1,0 +1,33 @@
+name: Martin consistent visual cards
+on:
+  push:
+    paths:
+      - "mistr-sveta/martin/martin-skill-photos.js"
+      - "mistr-sveta/martin/martin-unified-cards.css"
+      - "mistr-sveta/martin/martin-unified-interactions.js"
+      - "mistr-sveta/martin/martin-app.js"
+      - "mistr-sveta/martin/aplikace.html"
+      - "scripts/martin-visual-smoke.cjs"
+      - ".github/workflows/martin-visual-smoke.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install browser tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/martin-visual-tools" --no-audit --no-fund --save-exact playwright@1.51.1
+          "$RUNNER_TEMP/martin-visual-tools/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Check photo variety, both shape modes, mobile and navigation
+        env:
+          NODE_PATH: ${{ runner.temp }}/martin-visual-tools/node_modules
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/martin-visual-http.log 2>&1 &
+          node scripts/martin-visual-smoke.cjs
