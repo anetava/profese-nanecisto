@@ -30,14 +30,14 @@
 
     function shortcuts(withDictionary = false) {
       const dictionary = withDictionary ? '<button type="button" class="ms-guide-dictionary-shortcut" data-guide-query="Otvor slovník">' + lineIcon('<path d="M12 5c-3-2-6-2-9-1v15c3-1 6-1 9 1 3-2 6-2 9-1V4c-3-1-6-1-9 1ZM12 5v15"></path>','ms-guide-shortcut-icon') + '<span>Slovník na prax</span></button>' : '';
-      return '<div class="ms-guide-shortcuts" aria-label="Rýchle otvorenie">' + quick.map(([label,text,icon]) => '<button type="button" data-guide-query="' + escape(text) + '">' + lineIcon(icon,'ms-guide-shortcut-icon') + '<span>' + escape(label) + '</span></button>').join('') + '</div>' + dictionary;
+      return '<div class="ms-guide-quick-heading">Alebo rovno vyberte:</div><div class="ms-guide-shortcuts" aria-label="Rýchle otvorenie">' + quick.map(([label,text,icon]) => '<button type="button" data-guide-query="' + escape(text) + '">' + lineIcon(icon,'ms-guide-shortcut-icon') + '<span>' + escape(label) + '</span></button>').join('') + '</div>' + dictionary;
     }
     function formMarkup(place) {
-      const id = 'martin-guide-' + place + '-query', voiceLabel = listening ? 'Zastaviť počúvanie' : 'Hovoriť';
+      const id = 'martin-guide-' + place + '-query', voiceLabel = listening ? 'Počúvam · Zastaviť' : 'Povedať pokyn';
       const voiceInfo = voiceSupported
-        ? '<details class="ms-guide-voice-info"><summary>Ako funguje hlas?</summary><p class="ms-guide-voice-note" id="' + id + '-voice">Mikrofón sa zapne až po stlačení Hovoriť. Prepis zabezpečuje prehliadač; môže zvuk odoslať svojej službe. Rozpoznaný pokyn otvorí príslušnú stránku.</p></details>'
+        ? '<details class="ms-guide-voice-info"><summary>Ako funguje hlas?</summary><p class="ms-guide-voice-note" id="' + id + '-voice">Mikrofón sa zapne až po stlačení Povedať pokyn. Prepis zabezpečuje prehliadač; môže zvuk odoslať svojej službe. Rozpoznaný pokyn otvorí príslušnú stránku.</p></details>'
         : '<p class="ms-guide-voice-note ms-guide-voice-unavailable" id="' + id + '-voice">Hlasové zadávanie tu nie je dostupné. Pokyn môžete napísať.</p>';
-      return '<form class="ms-guide-form ms-guide-composer" data-guide-form><label class="ms-guide-input-label" for="' + id + '">Napíšte alebo povedzte, čo chcete urobiť.</label><input type="text" class="ms-guide-query-input" id="' + id + '" data-guide-input value="' + escape(query) + '" maxlength="240" autocomplete="off" enterkeyhint="go" placeholder="Idem z praxe…"><div class="ms-guide-actions"><button type="button" class="ms-guide-voice" data-guide-voice aria-label="' + voiceLabel + '" title="' + voiceLabel + '" aria-pressed="' + listening + '" aria-describedby="' + id + '-voice"' + (voiceSupported ? '' : ' disabled') + '>' + microphoneIcon + '<span class="ms-guide-icon-label" data-guide-voice-label>' + voiceLabel + '</span></button><button type="submit" class="ms-guide-submit" aria-label="Otvoriť" title="Otvoriť">' + submitIcon + '<span class="ms-guide-icon-label">Otvoriť</span></button></div>' + voiceInfo + '<p class="ms-guide-status" data-guide-status role="status" aria-live="polite"></p></form>';
+      return '<form class="ms-guide-form ms-guide-composer ms-kamo-composer" data-guide-form><label class="ms-guide-input-label" for="' + id + '">Napíšte alebo povedzte, čo chcete urobiť.</label><input type="text" class="ms-guide-query-input" id="' + id + '" data-guide-input value="' + escape(query) + '" maxlength="240" autocomplete="off" enterkeyhint="go" placeholder="Idem z praxe…"><div class="ms-guide-actions"><button type="button" class="ms-guide-voice" data-guide-voice aria-label="' + voiceLabel + '" title="' + voiceLabel + '" aria-pressed="' + listening + '" aria-describedby="' + id + '-voice"' + (voiceSupported ? '' : ' disabled') + '>' + microphoneIcon + '<span class="ms-guide-icon-label" data-guide-voice-label>' + voiceLabel + '</span></button><button type="submit" class="ms-guide-submit" aria-label="Odoslať pokyn" title="Odoslať pokyn">' + submitIcon + '<span class="ms-guide-icon-label">Odoslať pokyn</span></button></div>' + voiceInfo + '<p class="ms-guide-status" data-guide-status role="status" aria-live="polite"></p></form>';
     }
     function homeMarkup() {
       if (getContext().role !== 'student') return '';
@@ -48,7 +48,7 @@
     }
     function status(text) {
       document.querySelectorAll('[data-guide-status]').forEach(el => { el.textContent = text; });
-      document.querySelectorAll('[data-guide-voice]').forEach(el => { const text = listening ? 'Zastaviť počúvanie' : 'Hovoriť', label = el.querySelector('[data-guide-voice-label]'); if (label) label.textContent = text; else el.textContent = text; el.setAttribute('aria-pressed',String(listening)); el.setAttribute('aria-label',text); el.setAttribute('title',text); });
+      document.querySelectorAll('[data-guide-voice]').forEach(el => { const text = listening ? 'Počúvam · Zastaviť' : 'Povedať pokyn', label = el.querySelector('[data-guide-voice-label]'); if (label) label.textContent = text; else el.textContent = text; el.setAttribute('aria-pressed',String(listening)); el.setAttribute('aria-label',text); el.setAttribute('title',text); });
     }
     function open() {
       if (getContext().role !== 'student') return;
@@ -106,7 +106,7 @@
       try {
         const rec = new Speech(); recognition = rec; listening = true;
         rec.lang = 'sk-SK'; rec.continuous = false; rec.interimResults = true; rec.maxAlternatives = 1;
-        rec.onstart = () => { if (token === speechToken && programId === getContext().program.id) status('Počúvam. Povedzte napríklad: Idem z praxe.'); };
+        rec.onstart = () => { if (token === speechToken && programId === getContext().program.id) status('Počúvam Vás. Povedzte napríklad: Idem z praxe.'); };
         rec.onresult = event => {
           if (token !== speechToken || programId !== getContext().program.id) return;
           let draft = ''; heard = '';

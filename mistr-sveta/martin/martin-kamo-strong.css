@@ -1,0 +1,125 @@
+/* MAJSTER SVETA · Kámo 17: obvious voice, obvious send, immediate choices.
+   Visual-only improvements; original intent routing and saved student content unchanged. */
+.ms-guide-form.ms-guide-composer.ms-kamo-composer{
+  display:grid!important;
+  grid-template-columns:minmax(0,1fr)!important;
+  gap:11px!important;
+  padding:13px!important;
+  border:2px solid #0b8176!important;
+  border-radius:var(--ms-radius-large,0)!important;
+  background:#f7fcfa;
+  box-shadow:0 6px 21px #09373512;
+}
+.ms-kamo-composer .ms-guide-query-input{
+  grid-column:1;grid-row:auto;
+  width:100%; min-width:0;min-height:54px!important;height:54px!important;
+  padding:12px 15px!important;
+  border:1.5px solid #b8d5ca!important;
+  border-radius:var(--ms-radius-control,0)!important;
+  background:white!important;
+  color:#112f2d;font-size:17px!important;
+}
+.ms-kamo-composer .ms-guide-query-input:focus-visible{outline:3px solid #70e1d3;outline-offset:1px}
+.ms-kamo-composer .ms-guide-actions{
+  grid-column:1;display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:9px!important;width:100%;margin:0!important;
+}
+.ms-kamo-composer .ms-guide-actions>button{
+  display:inline-flex!important;width:100%!important;min-width:0!important;
+  height:auto!important;min-height:58px!important;
+  padding:10px 12px!important;align-items:center;justify-content:center;gap:8px;
+  border:2px solid transparent!important;
+  border-radius:var(--ms-radius-control,0)!important;
+  font-size:15px!important;font-weight:800!important;line-height:1.2;
+  box-shadow:0 4px 11px #09373510;cursor:pointer;
+}
+.ms-kamo-composer .ms-guide-actions .ms-guide-icon-label{
+  position:static!important;width:auto!important;height:auto!important;margin:0!important;
+  padding:0!important;overflow:visible!important;clip:auto!important;white-space:normal!important;
+  border:0!important;text-align:center;
+}
+.ms-kamo-composer .ms-guide-actions .ms-guide-action-icon,
+.ms-kamo-composer .ms-guide-actions .ms-guide-mic-icon{width:24px!important;height:24px!important;flex-shrink:0}
+.ms-kamo-composer .ms-guide-actions .ms-guide-voice{
+  background:#23cbb9!important;border-color:#0a8175!important;color:#083d38!important;
+}
+.ms-kamo-composer .ms-guide-actions .ms-guide-submit{
+  margin:0!important;background:#f72184!important;border-color:#c11063!important;color:#181b1a!important;
+}
+.ms-kamo-composer .ms-guide-actions .ms-guide-voice:hover{background:#65e8d7!important}
+.ms-kamo-composer .ms-guide-actions .ms-guide-submit:hover{background:#ff61a6!important}
+.ms-kamo-composer .ms-guide-actions .ms-guide-voice[aria-pressed="true"]{
+  color:#fff!important;background:#a31455!important;border-color:#8d144d!important;
+  animation:ms-kamo-listening 1.5s ease-in-out infinite;
+}
+.ms-kamo-composer .ms-guide-actions button:focus-visible,.ms-guide-shortcuts button:focus-visible{
+ outline:3px solid #086d64!important;outline-offset:3px!important;
+}
+.ms-kamo-composer .ms-guide-actions button:disabled{
+  background:#e9efed!important;border-color:#d3d9d7!important;color:#66736d!important;
+  cursor:not-allowed;box-shadow:none;
+}
+.ms-kamo-composer .ms-guide-status:not(:empty){
+  grid-column:1;display:block;padding:9px 12px;margin:0!important;
+  color:#073c36;background:#daf7ee;border-left:4px solid #08b8a4;
+  border-radius:var(--ms-radius-control,0)!important;font-size:14px;font-weight:700;
+}
+.ms-kamo-composer .ms-guide-voice-info,.ms-kamo-composer .ms-guide-voice-unavailable{grid-column:1;min-width:0}
+.ms-guide-dialog .ms-guide-quick-heading,.ms-kamo-home .ms-guide-quick-heading{
+  margin:16px 0 9px;color:#24574e;font-size:13px;font-weight:750;
+}
+.ms-guide-dialog .ms-guide-shortcuts,.ms-kamo-home .ms-guide-shortcuts{
+  display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  gap:9px!important;margin:0!important;
+}
+.ms-guide-dialog .ms-guide-shortcuts button,.ms-kamo-home .ms-guide-shortcuts button{
+  display:flex!important;flex-direction:column;justify-content:center;align-items:center;
+  gap:8px!important;min-height:79px!important;
+  padding:12px 6px!important;
+  border:1.5px solid #bedbd0!important;border-radius:var(--ms-radius-card,0)!important;
+  font-size:14px!important;font-weight:800!important;line-height:1.25!important;
+  white-space:normal;text-align:center;
+}
+.ms-guide-dialog .ms-guide-shortcuts .ms-guide-shortcut-icon,
+.ms-kamo-home .ms-guide-shortcuts .ms-guide-shortcut-icon{
+  width:27px!important;height:27px!important;flex-shrink:0;color:currentColor!important;
+}
+.ms-guide-dialog .ms-guide-shortcuts button:nth-child(1),
+.ms-kamo-home .ms-guide-shortcuts button:nth-child(1){
+  background:#dff8ef!important;color:#0c594d!important;border-color:#86d3bc!important;
+}
+.ms-guide-dialog .ms-guide-shortcuts button:nth-child(2),
+.ms-kamo-home .ms-guide-shortcuts button:nth-child(2){
+  background:#ffe0eb!important;color:#71213f!important;border-color:#f5aac9!important;
+}
+.ms-guide-dialog .ms-guide-shortcuts button:nth-child(3),
+.ms-kamo-home .ms-guide-shortcuts button:nth-child(3){
+  background:#edf3f1!important;color:#204940!important;border-color:#bbd7cb!important;
+}
+.ms-guide-dialog .ms-guide-shortcuts button:hover,.ms-kamo-home .ms-guide-shortcuts button:hover{
+  transform:translateY(-2px);filter:saturate(1.13);box-shadow:0 5px 13px #153d3716;
+}
+.ms-guide-dialog .ms-guide-dictionary-shortcut{
+  min-height:46px;padding:8px 13px;font-weight:750;
+  border:1px solid #b5dacf;border-radius:var(--ms-radius-control,0);background:#f4fffb;color:#087767;
+}
+@keyframes ms-kamo-listening{50%{box-shadow:0 0 0 5px #f62c8b32}}
+@media(max-width:540px){
+  .ms-guide-dialog{max-height:calc(100dvh - 26px);overflow-y:auto;overscroll-behavior:contain}
+  .ms-guide-form.ms-guide-composer.ms-kamo-composer{padding:9px!important;gap:9px!important}
+  .ms-kamo-composer .ms-guide-query-input{height:51px!important;min-height:51px!important}
+  .ms-kamo-composer .ms-guide-actions>button{min-height:57px!important;padding:9px 7px!important;font-size:13px!important}
+  .ms-kamo-composer .ms-guide-actions .ms-guide-action-icon{width:21px!important;height:21px!important}
+  .ms-guide-dialog .ms-guide-shortcuts button,.ms-kamo-home .ms-guide-shortcuts button{
+    min-height:76px!important;font-size:12px!important;padding:9px 4px!important;
+  }
+  .ms-guide-dialog .ms-guide-shortcuts .ms-guide-shortcut-icon,
+  .ms-kamo-home .ms-guide-shortcuts .ms-guide-shortcut-icon{height:24px!important;width:24px!important}
+}
+@media(max-width:360px){
+  .ms-kamo-composer .ms-guide-actions>button{gap:4px!important;font-size:12px!important;padding-inline:4px!important}
+  .ms-kamo-composer .ms-guide-actions .ms-guide-action-icon{width:19px!important;height:19px!important}
+}
+@media(prefers-reduced-motion:reduce){
+  .ms-kamo-composer .ms-guide-actions .ms-guide-voice[aria-pressed="true"]{animation:none}
+}
