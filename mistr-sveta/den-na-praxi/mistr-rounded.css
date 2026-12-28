@@ -1,0 +1,418 @@
+/*
+ * MISTR SVĚTA — isolated, reversible friendly visual treatment.
+ * Load after the existing stylesheets. Activate only with
+ * <html data-mistr-look="friendly">. Content and application logic are unchanged.
+ */
+
+html[data-mistr-look="friendly"] {
+  --ms-radius-large: 28px;
+  --ms-radius-card: 22px;
+  --ms-radius-control: 14px;
+  --ms-shadow: 0 5px 20px rgb(34 45 43 / 5%);
+  --ms-shadow-raised: 0 12px 30px rgb(34 45 43 / 8%);
+}
+
+@media screen {
+  html[data-mistr-look="friendly"] body {
+    background: #fff8fb;
+  }
+
+  html[data-mistr-look="friendly"] body:has(.future-page, .my-portfolio, .menu-page, .menu-practice) {
+    background: #fff5f9;
+  }
+
+  html[data-mistr-look="friendly"] .main {
+    padding-bottom: 44px;
+  }
+
+  /* Brand colours and original type are retained; navigation becomes softer. */
+  html[data-mistr-look="friendly"] body .bar.studio-header {
+    border-bottom-color: #e9e5e7;
+    box-shadow: 0 3px 16px rgb(34 45 43 / 3%);
+  }
+
+  html[data-mistr-look="friendly"] .studio-header #primary-menu {
+    gap: 7px;
+    padding-block: 9px 11px;
+    border-top-color: #eeecee;
+  }
+
+  html[data-mistr-look="friendly"] .studio-header #primary-menu .nav-link {
+    min-height: 44px;
+    padding: 10px 14px;
+    border: 0;
+    border-radius: 999px;
+    line-height: 1.3;
+  }
+
+  html[data-mistr-look="friendly"] .studio-header #primary-menu .nav-link[aria-current="page"] {
+    background: #ffdfed;
+    color: #591d37;
+    box-shadow: inset 0 0 0 1px #fac9dc;
+  }
+
+  html[data-mistr-look="friendly"] .studio-header .bar-tools :is(.text-link, .tone-btn, .language, .profile-btn, .career-thumb),
+  html[data-mistr-look="friendly"] .studio-header .nav-disclose {
+    border-radius: 12px;
+    min-height: 42px;
+  }
+
+  html[data-mistr-look="friendly"] .studio-header .profile-btn {
+    border-radius: 999px;
+    padding-inline: 5px 11px;
+  }
+
+  html[data-mistr-look="friendly"] .studio-header .career-thumb img {
+    border-radius: 5px;
+  }
+
+  /* Clip only photographic/composite cards, never every element in the UI. */
+  html[data-mistr-look="friendly"] :is(.menu-hero, .passport-cover, .shift-hero, .shift-spot, .ride-cover, .future-spread, .career-atlas, .table-hero) {
+    border-radius: var(--ms-radius-large);
+    overflow: clip;
+    box-shadow: var(--ms-shadow-raised);
+  }
+
+  html[data-mistr-look="friendly"] :is(.evidence-title, .page-title:has(+ label #field-find)) {
+    border-radius: var(--ms-radius-large);
+  }
+
+  html[data-mistr-look="friendly"] :is(.next-shift, .skill-map, .table-invite, .bon-invite, .lunch-invite, .future-work, .market-value, .personal-goal, .menu-controls, .menu-program, .menu-section, .chapter-tile, .menu-practice-task, .menu-practice-proof) {
+    border-radius: var(--ms-radius-card);
+    box-shadow: var(--ms-shadow);
+  }
+
+  html[data-mistr-look="friendly"] :is(.next-shift, .table-invite, .bon-invite, .lunch-invite) {
+    margin-block: 16px;
+  }
+
+  html[data-mistr-look="friendly"] .next-shift {
+    padding-block: 22px;
+  }
+
+  html[data-mistr-look="friendly"] :is(.table-invite, .future-work.career-panel, .menu-section, .chapter-tile, .lunch-frame, .bon-guest, .journal-day, .cal-month, .photo-card) {
+    overflow: clip;
+  }
+
+  html[data-mistr-look="friendly"] .table-invite > img {
+    min-height: 108px;
+  }
+
+  html[data-mistr-look="friendly"] .skill-map {
+    margin-block: 24px;
+  }
+
+  html[data-mistr-look="friendly"] .menu-controls {
+    padding-block: 14px;
+  }
+
+  html[data-mistr-look="friendly"] .chapter-tile {
+    margin-block: 14px;
+    border-color: #dce5e2;
+  }
+
+  html[data-mistr-look="friendly"] .chapter-tile > summary {
+    padding: 14px;
+  }
+
+  html[data-mistr-look="friendly"] .chapter-tile .menu-section {
+    border-radius: 0;
+    box-shadow: none;
+  }
+
+  html[data-mistr-look="friendly"] :is(.menu-program, .menu-practice-proof) {
+    padding-block: 12px;
+  }
+
+  /* Medium cards, feedback and nested skill choices. */
+  html[data-mistr-look="friendly"] :is(.photo-card, .path-top, .brief-aside, .skill-strip, .ride-review, .practice-record, .employer-intro, .plan-head, .skill-guide, .diary-tools, .lunch-frame, .lunch-review, .lunch-records, .bon-card, .bon-portfolio, .bon-guest, .table-plan, .season-plan, .learning-model, .station-challenge, .phone-preview, .career-poster) {
+    border-radius: 20px;
+  }
+
+  html[data-mistr-look="friendly"] :is(.skill-shelf details, .cal-month, .cal-year section, .master-roster article, .field-terms > details:nth-child(n), .journal-days .journal-day) {
+    border-radius: 20px;
+  }
+
+  html[data-mistr-look="friendly"] :is(.skill-map details.map-group, .skill-map .map-skill-link) {
+    border-radius: 16px;
+  }
+
+  html[data-mistr-look="friendly"] .skill-map details.map-group {
+    box-shadow: 0 4px 12px rgb(0 0 0 / 8%);
+  }
+
+  html[data-mistr-look="friendly"] .skill-map .map-skill-link {
+    border-color: #d6abbc;
+  }
+
+  html[data-mistr-look="friendly"] :is(.callout, .warning, .success, .answer-reply, .focus-recall, .station-feedback, .table-writeback, .table-paper, .bon-slip, .bon-late, .bon-ok, .lunch-slip, .menu-levels li, .practice-why) {
+    border-radius: 12px;
+  }
+
+  html[data-mistr-look="friendly"] :is(.table-desk, .table-result) {
+    border-radius: 22px;
+    overflow: hidden;
+  }
+
+  html[data-mistr-look="friendly"] .table-journal article {
+    border-radius: 16px;
+  }
+
+  /* Selected controls only: data tables, progress diagrams and logos stay intact. */
+  html[data-mistr-look="friendly"] :is(.button, .choice, .progress-link, .exercise-choice, .lunch-choice, .goal-option, .ticket-primary, .ticket-secondary, .table-part, .table-field, .master-filter, .atlas-link, .menu-pick label.check, .role-options button, .person-options button, .shift-ribbon button) {
+    border-radius: var(--ms-radius-control);
+    min-height: 44px;
+  }
+
+  html[data-mistr-look="friendly"] .main .shift-action .button.primary,
+  html[data-mistr-look="friendly"] .next-shift .button,
+  html[data-mistr-look="friendly"] .career-atlas .atlas-link,
+  html[data-mistr-look="friendly"] .table-page .ticket-primary,
+  html[data-mistr-look="friendly"] .table-page .ticket-secondary,
+  html[data-mistr-look="friendly"] .table-invite .ticket-primary,
+  html[data-mistr-look="friendly"] .table-plan .ticket-secondary {
+    border-radius: var(--ms-radius-control);
+  }
+
+  html[data-mistr-look="friendly"] :is(.bon-invite, .lunch-invite, .bon-page, .lunch-page) .ticket-primary {
+    padding: 11px 17px;
+    border: 1px solid #142f31;
+    background: #142f31;
+    color: #fff;
+    font-weight: 690;
+    line-height: 1.3;
+    border-radius: var(--ms-radius-control);
+  }
+
+  html[data-mistr-look="friendly"] :is(.pill, .live-state, .menu-filters .choice, .future-link, .map-switch, .map-mode, .caption, .career-atlas figcaption) {
+    border-radius: 999px;
+  }
+
+  html[data-mistr-look="friendly"] .map-switch {
+    padding: 5px;
+  }
+
+  html[data-mistr-look="friendly"] .future-link b {
+    border-radius: 50%;
+  }
+
+  html[data-mistr-look="friendly"] :is(.table-hero figcaption, .shift-visual > figcaption, .tile-picks span) {
+    border-radius: 10px;
+  }
+
+  html[data-mistr-look="friendly"] :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+    border-radius: 12px;
+    border-color: #83938f;
+  }
+
+  html[data-mistr-look="friendly"] #field-find {
+    border-radius: 16px;
+  }
+
+  html[data-mistr-look="friendly"] :is(.chapter-tile > summary img, .lunch-invite img, .plan-head img, .skill-guide img, .editorial > img, .path-top img, .note-pic, .side-img, .journal-photo, .sample-evidence img, .scene-gallery img, .evidence-img) {
+    border-radius: 14px;
+  }
+
+  html[data-mistr-look="friendly"] :is(.portrait, .person-options .portrait) {
+    border-radius: 14px;
+  }
+
+  html[data-mistr-look="friendly"] .phone-preview iframe {
+    border-radius: 30px;
+  }
+
+  html[data-mistr-look="friendly"] .cal-grid button {
+    border-radius: 8px;
+  }
+
+  html[data-mistr-look="friendly"] .shift-cell {
+    border-radius: 12px;
+    overflow: clip;
+  }
+
+  /* The linked complete graduate profile is part of the same visual preview. */
+  html[data-mistr-look="friendly"] main:has(> #areas) > header {
+    border-radius: var(--ms-radius-large);
+    box-shadow: var(--ms-shadow);
+  }
+
+  html[data-mistr-look="friendly"] :is(#areas, #extra) {
+    border-radius: var(--ms-radius-card);
+    box-shadow: var(--ms-shadow);
+    margin-top: 18px;
+  }
+
+  html[data-mistr-look="friendly"] #areas > details {
+    border: 1px solid #d5e0dc;
+    border-radius: 15px;
+    padding: 0 16px;
+    margin-block: 10px;
+  }
+
+  html[data-mistr-look="friendly"] #areas details details {
+    border-radius: 12px;
+  }
+
+  html[data-mistr-look="friendly"] main:has(> #areas) #lang {
+    min-height: 44px;
+    border-radius: 999px;
+    padding-inline: 16px;
+    border-color: #83938f;
+  }
+
+  /* The archive retains its own palette, with only component corners softened. */
+  html[data-mistr-look="friendly"] #mistr-sveta-live :is(.hero, .stats, .tile, .panel, details.box, .empty, .row, .levelbox, .vtile, .vwide) {
+    border-radius: 20px;
+  }
+
+  html[data-mistr-look="friendly"] #mistr-sveta-live :is(.navbtn, .btn, .secondary, .leveloption, .seg, .seg button, .lang, .lang button) {
+    border-radius: 12px;
+  }
+
+  html[data-mistr-look="friendly"] #mistr-sveta-live .hero .btn {
+    border-radius: 12px;
+  }
+
+  html[data-mistr-look="friendly"] #mistr-smena :is(.ticket, .card, .slip, .cover, details) {
+    border-radius: 20px;
+  }
+
+  html[data-mistr-look="friendly"] #mistr-smena :is(.primary, .soft, .choice, .row, .switch, .navbtn) {
+    border-radius: 12px;
+  }
+
+  html[data-mistr-look="friendly"] #mistr-sveta-celek > .entrybar :is(.tabs, button) {
+    border-radius: 999px;
+  }
+
+  html[data-mistr-look="friendly"] dialog {
+    border: 1px solid #d5dedb;
+    border-radius: 26px;
+    padding: 26px;
+    box-shadow: 0 22px 75px rgb(12 40 36 / 22%);
+  }
+
+  html[data-mistr-look="friendly"] dialog::backdrop {
+    background: rgb(18 38 35 / 46%);
+  }
+
+  html[data-mistr-look="friendly"] .close {
+    border-radius: 50%;
+    background: #f0f5f3;
+  }
+
+  html[data-mistr-look="friendly"] #message:not(:empty) {
+    border-radius: 16px;
+    padding: 13px 18px;
+    box-shadow: var(--ms-shadow-raised);
+  }
+
+  html[data-mistr-look="friendly"] .footer {
+    border-top-color: #e6e1e4;
+    margin-top: 12px;
+  }
+
+  /* Keep existing focus colours, adding clearance where clipped cards need it. */
+  html[data-mistr-look="friendly"] :is(.menu-section, .chapter-tile, .table-invite, .photo-card, .map-group) :focus-visible {
+    outline-offset: -4px;
+  }
+
+  html[data-mistr-look="friendly"] .studio-header :is(button, a):focus-visible {
+    outline: 3px solid #8b2552;
+    outline-offset: 3px;
+  }
+}
+
+@media screen and (hover: hover) {
+  html[data-mistr-look="friendly"] .studio-header #primary-menu .nav-link:not([aria-current="page"]):hover {
+    background: #f3f5f4;
+    color: #152824;
+  }
+
+  html[data-mistr-look="friendly"] :is(.button, .choice, .exercise-choice, .goal-option, .ticket-primary, .ticket-secondary, .photo-card) {
+    transition: background-color 140ms ease, border-color 140ms ease, box-shadow 140ms ease;
+  }
+
+  html[data-mistr-look="friendly"] .photo-card:hover {
+    box-shadow: var(--ms-shadow-raised);
+  }
+
+  html[data-mistr-look="friendly"] .skill-map .map-skill-link:hover {
+    background: #fff;
+    border-color: #89516a;
+  }
+}
+
+@media screen and (max-width: 720px) {
+  html[data-mistr-look="friendly"] {
+    --ms-radius-large: 22px;
+    --ms-radius-card: 18px;
+    --ms-radius-control: 12px;
+  }
+
+  html[data-mistr-look="friendly"] .table-invite {
+    padding: 12px;
+    gap: 9px 13px;
+  }
+
+  html[data-mistr-look="friendly"] .table-invite > img {
+    border-radius: 12px;
+  }
+}
+
+@media screen and (max-width: 650px) {
+  html[data-mistr-look="friendly"] .studio-header .nav-disclose[aria-expanded="true"] ~ #primary-menu {
+    gap: 7px;
+    padding-block: 8px 12px;
+  }
+
+  html[data-mistr-look="friendly"] .studio-header #primary-menu .nav-link {
+    padding: 10px 13px;
+    border-radius: 12px;
+  }
+
+  html[data-mistr-look="friendly"] .menu-page {
+    margin-top: 16px;
+  }
+
+  html[data-mistr-look="friendly"] .passport-identity {
+    padding: 20px 15px;
+  }
+
+  html[data-mistr-look="friendly"] .passport-goal {
+    line-height: 1.3;
+  }
+
+  html[data-mistr-look="friendly"] .next-shift {
+    padding: 18px;
+  }
+
+  html[data-mistr-look="friendly"] .skill-map {
+    margin-block: 18px;
+    padding: 18px 14px;
+  }
+
+  html[data-mistr-look="friendly"] .skill-map details.map-group,
+  html[data-mistr-look="friendly"] .skill-map .map-skill-link {
+    border-radius: 13px;
+  }
+
+  html[data-mistr-look="friendly"] .chapter-tile > summary {
+    padding: 11px;
+  }
+
+  html[data-mistr-look="friendly"] .map-switch {
+    border-radius: 18px;
+  }
+
+  html[data-mistr-look="friendly"] dialog {
+    padding: 20px;
+    border-radius: 22px;
+  }
+}
+
+@media screen and (prefers-reduced-motion: reduce) {
+  html[data-mistr-look="friendly"] :is(.button, .choice, .exercise-choice, .goal-option, .ticket-primary, .ticket-secondary, .photo-card) {
+    transition: none;
+  }
+}

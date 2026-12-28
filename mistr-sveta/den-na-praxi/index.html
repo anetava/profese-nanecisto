@@ -1,23 +1,34 @@
 <!doctype html>
 <html lang="cs">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="color-scheme" content="light">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; media-src 'self' data: blob:; font-src 'self'; base-uri 'none'; form-action 'none'">
-<meta name="theme-color" content="#abdad5">
-<title>MISTR SVĚTA · Průvodce odborným výcvikem</title>
-<link rel="stylesheet" href="atelier.css?v=ostre-rohy1">
-<link rel="stylesheet" href="listek.css?v=ostre-rohy1">
-<link rel="stylesheet" href="portfolio-mapa.css?v=ostre-rohy1">
-<link rel="stylesheet" href="stul.css?v=ostre-rohy1">
-<link rel="stylesheet" href="stul-sest.css?v=ostre-rohy1">
-<link rel="stylesheet" href="pred-oponou.css?v=ostre-rohy1">
-<script defer src="pred-oponou.js?v=2"></script>
-<script defer src="katalog.js"></script><script defer src="skupina.js"></script><script defer src="pokrok.js?v=portfolio3"></script><script defer src="tutor.js?v=stoly1"></script><script defer src="slovnik.js?v=portfolio3"></script><script defer src="provozni-ukol.js?v=portfolio3"></script><script defer src="nacvik.js?v=mojecesta4"></script><script defer src="stul-sest.js?v=1"></script><script defer src="stul.js?v=stoly1"></script><script defer src="profil44.js"></script><script defer src="budoucnost.js?v=ruzove-dlazdice"></script><script defer src="listek.js?v=bon1"></script><script defer src="atelier.js?v=bon1"></script>
-<link rel="stylesheet" href="mistr-detail.css?v=citron">
-<link rel="icon" type="image/svg+xml" href="gastro-znak.svg?v=citron">
-<link rel="stylesheet" href="career-atlas.css?v=ostre-rohy1"><script defer src="career-atlas.js"></script>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#ffffff">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; frame-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'">
+  <title>MISTR SVĚTA · Průvodce odborným výcvikem</title>
+  <meta name="description" content="Průvodce odborným výcvikem. Vyberte původní nebo oblý vzhled a pohodlné zobrazení na počítači i telefonu.">
+  <link rel="icon" type="image/svg+xml" href="gastro-znak.svg?v=ruzovo-tyrkys13">
+  <link rel="stylesheet" href="mistr-view.css?v=20261228-1">
+  <script src="mistr-view.js?v=20261228-1"></script>
 </head>
-<body><a class="skip" href="#workspace">Přejít k obsahu</a><div id="app"></div><div id="message" role="status" aria-live="polite"></div><dialog id="picker" aria-labelledby="dialogtitle"></dialog><noscript>Pro otevření interaktivního profilu povolte v prohlížeči JavaScript.</noscript></body>
+<body>
+  <header class="preview-toolbar">
+    <div class="preview-title"><strong>Mistr světa</strong><span>Vzhled aplikace</span></div>
+    <div class="preview-choice" role="group" aria-label="Vzhled aplikace">
+      <button type="button" data-look="original" aria-pressed="false">Původní</button>
+      <button type="button" data-look="friendly" aria-pressed="true">Oblé rohy</button>
+    </div>
+    <div class="preview-devices" role="group" aria-label="Velikost zobrazení">
+      <button type="button" data-device="desktop" aria-pressed="true" title="Zobrazení na počítači"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2"></rect><path d="M8 21h8M12 16v5"></path></svg><span>Počítač</span></button>
+      <button type="button" data-device="phone" aria-pressed="false" title="Zobrazení v telefonu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="2" width="12" height="20" rx="3"></rect><path d="M10 18h4"></path></svg><span>Telefon</span></button>
+    </div>
+  </header>
+  <main class="preview-stage" data-device="desktop" aria-label="Mistr světa">
+    <div class="preview-frame">
+      <iframe id="mistr-preview" title="Mistr světa – oblé rohy" allow="microphone; camera"></iframe>
+    </div>
+  </main>
+  <p id="preview-status" class="sr-only" role="status" aria-live="polite"></p>
+  <noscript>Pro otevření aplikace povolte JavaScript. <a href="aplikace.html">Otevřít aplikaci</a></noscript>
+</body>
 </html>
