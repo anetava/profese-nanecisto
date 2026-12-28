@@ -1,0 +1,39 @@
+name: Martin true page thumbnails
+on:
+  push:
+    paths:
+      - ".github/workflows/martin-true-previews.yml"
+      - "scripts/martin-true-previews.cjs"
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  snapshots:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install isolated browser tools
+        run: |
+          npm install --prefix "$RUNNER_TEMP/martin-preview-tools" --no-audit --no-fund --save-exact playwright@1.51.1
+          "$RUNNER_TEMP/martin-preview-tools/node_modules/.bin/playwright" install --with-deps chromium
+      - name: Capture actual app screens from an empty local demo session
+        env:
+          NODE_PATH: ${{ runner.temp }}/martin-preview-tools/node_modules
+        run: |
+          python3 -m http.server 8765 --bind 127.0.0.1 >/tmp/martin-previews.log 2>&1 &
+          node scripts/martin-true-previews.cjs
+      - name: Commit screenshots to the project
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mistr-sveta/martin/previews-real/*.jpg
+          if git diff --cached --quiet; then
+            echo "No screenshot changes"
+            exit 0
+          fi
+          git commit -m "Capture authentic Martin destination thumbnails"
+          git push origin HEAD:main
