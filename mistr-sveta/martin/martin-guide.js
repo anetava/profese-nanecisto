@@ -2,8 +2,14 @@
 (() => {
   'use strict';
   const escape = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const quick = [['Idem na prax','Idem na prax'],['Idem z praxe','Idem z praxe'],['Ukáž môj pokrok','Ukáž môj pokrok']];
-  const microphoneIcon = '<svg class="ms-guide-mic-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M8 22h8"></path></svg>';
+  const lineIcon = (content,classes) => '<svg class="' + classes + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">' + content + '</svg>';
+  const quick = [
+    ['Idem na prax','Idem na prax','<rect x="3" y="7" width="18" height="14" rx="2"></rect><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M3 12c5 3 13 3 18 0M12 12v4"></path>'],
+    ['Idem z praxe','Idem z praxe','<path d="M9 5H5v14h14v-4M13 3l8 8M9 15l3-1 9-9-2-2-9 9-1 3Z"></path>'],
+    ['Môj pokrok','Ukáž môj pokrok','<path d="M4 20V4M4 20h16M8 15l4-5 4 2 5-7M17 5h4v4"></path>']
+  ];
+  const microphoneIcon = lineIcon('<rect x="9" y="3" width="6" height="12" rx="3"></rect><path d="M5 11v1a7 7 0 0 0 14 0v-1M12 19v3M8 22h8"></path>','ms-guide-action-icon ms-guide-mic-icon');
+  const submitIcon = lineIcon('<path d="M5 12h14M13 6l6 6-6 6"></path>','ms-guide-action-icon');
 
   function create({getContext,navigate}) {
     let query = '', candidates = [], message = '', listening = false, recognition = null, speechToken = 0, speechTimer = null;
@@ -21,22 +27,25 @@
     document.body.append(launcher);
 
     function shortcuts() {
-      return '<div class="ms-guide-shortcuts" aria-label="Rýchle otvorenie">' + quick.map(([label,text]) => '<button type="button" data-guide-query="' + escape(text) + '">' + escape(label) + '</button>').join('') + '</div>';
+      return '<div class="ms-guide-shortcuts" aria-label="Rýchle otvorenie">' + quick.map(([label,text,icon]) => '<button type="button" data-guide-query="' + escape(text) + '">' + lineIcon(icon,'ms-guide-shortcut-icon') + '<span>' + escape(label) + '</span></button>').join('') + '</div>';
     }
     function formMarkup(place) {
-      const id = 'martin-guide-' + place + '-query';
-      return '<form class="ms-guide-form ms-guide-composer" data-guide-form><label class="ms-guide-input-label" for="' + id + '">Napíšte alebo povedzte, čo chcete urobiť.</label><textarea class="ms-guide-query-input" id="' + id + '" data-guide-input rows="2" maxlength="240" autocomplete="off" placeholder="Napríklad: Idem z praxe">' + escape(query) + '</textarea><div class="ms-guide-actions"><button type="button" class="ms-guide-voice" data-guide-voice aria-pressed="' + listening + '" aria-describedby="' + id + '-voice"' + (voiceSupported ? '' : ' disabled') + '>' + microphoneIcon + '<span data-guide-voice-label>' + (listening ? 'Zastaviť počúvanie' : 'Hovoriť') + '</span></button><button type="submit" class="ms-guide-submit">Otvoriť <span aria-hidden="true">→</span></button></div><p class="ms-guide-voice-note" id="' + id + '-voice">' + (voiceSupported ? 'Mikrofón sa zapne až po stlačení Hovoriť. Prepis zabezpečuje prehliadač; môže zvuk odoslať svojej službe.' : 'Hlasové zadávanie tu nie je dostupné. Pokyn môžete napísať.') + '</p><p class="ms-guide-status" data-guide-status role="status" aria-live="polite"></p></form>';
+      const id = 'martin-guide-' + place + '-query', voiceLabel = listening ? 'Zastaviť počúvanie' : 'Hovoriť';
+      const voiceInfo = voiceSupported
+        ? '<details class="ms-guide-voice-info"><summary>Ako funguje hlas?</summary><p class="ms-guide-voice-note" id="' + id + '-voice">Mikrofón sa zapne až po stlačení Hovoriť. Prepis zabezpečuje prehliadač; môže zvuk odoslať svojej službe. Rozpoznaný pokyn otvorí príslušnú stránku.</p></details>'
+        : '<p class="ms-guide-voice-note ms-guide-voice-unavailable" id="' + id + '-voice">Hlasové zadávanie tu nie je dostupné. Pokyn môžete napísať.</p>';
+      return '<form class="ms-guide-form ms-guide-composer" data-guide-form><label class="ms-guide-input-label" for="' + id + '">Napíšte alebo povedzte, čo chcete urobiť.</label><input type="text" class="ms-guide-query-input" id="' + id + '" data-guide-input value="' + escape(query) + '" maxlength="240" autocomplete="off" enterkeyhint="go" placeholder="Idem z praxe…"><div class="ms-guide-actions"><button type="button" class="ms-guide-voice" data-guide-voice aria-label="' + voiceLabel + '" title="' + voiceLabel + '" aria-pressed="' + listening + '" aria-describedby="' + id + '-voice"' + (voiceSupported ? '' : ' disabled') + '>' + microphoneIcon + '<span class="ms-guide-icon-label" data-guide-voice-label>' + voiceLabel + '</span></button><button type="submit" class="ms-guide-submit" aria-label="Otvoriť" title="Otvoriť">' + submitIcon + '<span class="ms-guide-icon-label">Otvoriť</span></button></div>' + voiceInfo + '<p class="ms-guide-status" data-guide-status role="status" aria-live="polite"></p></form>';
     }
     function homeMarkup() {
       if (getContext().role !== 'student') return '';
-      return '<section class="ms-guide-home ms-guide-home-vivid" aria-labelledby="martin-guide-home-title"><div class="ms-guide-intro"><img src="gastro-znak.svg" alt=""><div><span class="ey">Váš sprievodca praxou</span><h1 id="martin-guide-home-title">Čo dnes spolu zvládneme?</h1><p>Napíšte alebo povedzte, čo potrebujete. Otvorím správne miesto vo Vašom odbore.</p></div></div>' + formMarkup('home') + shortcuts() + '</section>';
+      return '<section class="ms-guide-home ms-guide-home-vivid" aria-labelledby="martin-guide-home-title"><div class="ms-guide-intro"><img src="gastro-znak.svg" alt=""><div><span class="ey">Váš sprievodca praxou</span><h1 id="martin-guide-home-title">Čo dnes spolu zvládneme?</h1><p>Stačí napísať alebo povedať, čo potrebujete.</p></div></div>' + formMarkup('home') + shortcuts() + '</section>';
     }
     function dialogMarkup() {
       return '<header class="ms-guide-dialog-head"><div><span class="ey">Váš sprievodca praxou</span><h2 id="martin-guide-title">Čo chcete teraz otvoriť?</h2></div><button type="button" data-guide-close aria-label="Zavrieť sprievodcu">×</button></header><p class="ms-guide-context">' + escape(getContext().program.title) + ' · vyhľadávanie vo Vašom odbore</p>' + formMarkup('dialog') + '<div class="ms-guide-results" aria-live="polite"><p>' + escape(message || 'Môžete napísať „Idem na prax“, „Idem z praxe“, „Otvorte denník“ alebo názov zručnosti.') + '</p>' + (candidates.length ? '<ul>' + candidates.map((item,index) => '<li><button type="button" data-guide-choice="' + index + '"><strong>' + escape(item.label) + '</strong>' + (item.description ? '<span>' + escape(item.description) + '</span>' : '') + '</button></li>').join('') + '</ul>' : '') + '</div>' + shortcuts();
     }
     function status(text) {
       document.querySelectorAll('[data-guide-status]').forEach(el => { el.textContent = text; });
-      document.querySelectorAll('[data-guide-voice]').forEach(el => { const label = el.querySelector('[data-guide-voice-label]'); if (label) label.textContent = listening ? 'Zastaviť počúvanie' : 'Hovoriť'; else el.textContent = listening ? 'Zastaviť počúvanie' : 'Hovoriť'; el.setAttribute('aria-pressed',String(listening)); });
+      document.querySelectorAll('[data-guide-voice]').forEach(el => { const text = listening ? 'Zastaviť počúvanie' : 'Hovoriť', label = el.querySelector('[data-guide-voice-label]'); if (label) label.textContent = text; else el.textContent = text; el.setAttribute('aria-pressed',String(listening)); el.setAttribute('aria-label',text); el.setAttribute('title',text); });
     }
     function open() {
       if (getContext().role !== 'student') return;
@@ -133,8 +142,9 @@
     });
     document.addEventListener('input',event => { if (event.target.matches('[data-guide-input]')) { if (listening || recognition) stopVoice(); query = event.target.value.slice(0,240); } });
     document.addEventListener('keydown',event => {
-      if (!event.target.matches('[data-guide-input]') || event.key !== 'Enter' || event.shiftKey || event.isComposing || event.repeat) return;
-      event.preventDefault(); submit(event.target.value);
+      if (!event.target.matches('[data-guide-input]') || event.key !== 'Enter' || event.isComposing) return;
+      event.preventDefault();
+      if (!event.shiftKey && !event.repeat) submit(event.target.value);
     });
     document.addEventListener('click',event => {
       const el = event.target.closest('[data-guide-query],[data-guide-choice],[data-guide-close],[data-guide-voice]');

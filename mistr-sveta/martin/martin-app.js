@@ -279,11 +279,25 @@
   function moduleOverview() {
     return '<div class="module-grid">' + program.areas.map(a => '<details><summary>' + esc(a.title) + '</summary><p>' + esc(a.intro || '') + '</p>' + ((a.subjects || []).length ? '<h3>Predmety uvedené v podklade</h3><ul>' + a.subjects.map(text => '<li>' + esc(text) + '</li>').join('') + '</ul>' : '') + ((a.verification || []).length ? '<h3>Overovanie uvedené v podklade</h3><ul>' + a.verification.map(text => '<li>' + esc(text) + '</li>').join('') + '</ul>' : '') + program.competencies.filter(c => c.areaId === a.id).map(c => button('skill',c.title + ' →',c.id,'text-link')).join(' ') + '</details>').join('') + '</div>';
   }
-  function growthPreview() {
-    const stats = window.MartinReflectionModel.summarize({program,topics:practiceTopics(),stories:model.guidedReflections,practices:model.practices});
+  function growthStats() {
+    return window.MartinReflectionModel.summarize({program,topics:practiceTopics(),stories:model.guidedReflections,practices:model.practices});
+  }
+  function avatarFigure(fill) {
     const profession = program.id === '6445-h' ? 'chef' : program.id === '6444-h' ? 'waiter' : 'hotel';
     const image = '<img src="photos/reflection-characters.png?v=20261228-martin7" alt="" decoding="async">';
-    return '<div class="ms-vivid-growth-preview"><div class="ms-growth-figure" data-profession="' + profession + '" data-fill="' + Math.min(6,stats.coveredTopics) + '" aria-hidden="true"><div class="ms-growth-base">' + image + '</div><div class="ms-growth-colour">' + image + '</div></div><div class="ms-vivid-growth-caption"><strong>' + stats.coveredTopics + ' zo ' + stats.totalTopics + '</strong><small>oblastí s vlastnou reflexiou</small></div></div>';
+    return '<div class="ms-growth-figure" data-profession="' + profession + '" data-fill="' + Math.max(0,Math.min(6,fill)) + '" aria-hidden="true"><div class="ms-growth-base">' + image + '</div><div class="ms-growth-colour">' + image + '</div></div>';
+  }
+  function avatarGoalButton() {
+    return '<button type="button" class="ms-avatar-goal-button" data-ms-action="avatar-goal" aria-haspopup="dialog" aria-controls="picker"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><circle cx="12" cy="12" r="8"></circle><circle cx="12" cy="12" r="4"></circle><path d="M12 2v3M12 19v3M2 12h3M19 12h3"></path></svg><span>Môj cieľ</span></button>';
+  }
+  function growthPreview() {
+    const stats = growthStats();
+    return '<div class="ms-vivid-growth-preview">' + avatarFigure(stats.coveredTopics) + '<div class="ms-vivid-growth-caption"><strong>' + stats.coveredTopics + ' zo ' + stats.totalTopics + '</strong><small>oblastí s vlastnou reflexiou</small>' + avatarGoalButton() + '</div></div>';
+  }
+  function showAvatarGoal() {
+    if (!guard(role === 'student') || !notRecording()) return;
+    const stats = growthStats();
+    openModal('avatar-goal','Môj cieľ','<section class="ms-avatar-goal"><div class="ms-avatar-goal-head"><span class="ey">' + esc(program.title) + '</span><p>Takto môže vyzerať Vaša postava. Každá nová skúsenosť jej pridáva farbu.</p></div><div class="ms-avatar-goal-grid"><section class="ms-avatar-goal-panel is-current"><h3>Teraz</h3>' + avatarFigure(stats.coveredTopics) + '<p><strong>' + stats.coveredTopics + ' zo ' + stats.totalTopics + ' oblastí</strong><span>Vlastné skúsenosti</span></p></section><section class="ms-avatar-goal-panel is-target"><h3>Môj cieľ</h3>' + avatarFigure(6) + '<p><strong>Postava v plných farbách</strong></p></section></div><p class="ms-avatar-goal-note">Postavu vyfarbujú dokončené reflexie k jednotlivým oblastiam. Praktické zručnosti posudzuje vyučujúci.</p><div class="ms-avatar-goal-actions">' + button('modal-close','Pokračovať','','button primary') + '</div></section>');
   }
   function practiceCompanion() {
     return '<aside class="ms-vivid-companion" aria-label="Môj pokrok"><span class="ey">Môj posun · ' + esc(program.title) + '</span>' + growthPreview() + '<h2>Každá skúsenosť sa počíta.</h2><p>Dokončené reflexie vyfarbujú Vašu postavu. K svojim skúsenostiam sa môžete kedykoľvek vrátiť.</p>' + linkButton('portfolio','Pozrieť môj pokrok →','text-link') + '</aside>';
@@ -305,9 +319,9 @@
     const firstPicture = currentSkill ? competencyPhoto(currentSkill) : programPhoto();
     const scenarios = program.scenarios || [], freshScenarios = scenarios.filter(item => !model.scenarios[item.id]?.saved);
     const scenario = freshScenarios.find(item => scenarioPhoto(item).src !== firstPicture.src) || freshScenarios[0] || scenarios.find(item => scenarioPhoto(item).src !== firstPicture.src) || scenarios[0];
-    const first = vividCard(current ? 'Pokračujeme · ' + statusLabels[current.status] : 'Vaša profesia v praxi',currentSkill ? currentSkill.title : 'Skúsenosť začína pri skutočnej úlohe.',current ? 'Váš zápis je uložený. Pokračujte tam, kde ste skončili.' : 'Vyberte činnosť, ktorú máte dnes zadanú.',photo(firstPicture),current ? button('resume-practice',current.status === 'pending' ? 'Pozrieť môj zápis →' : 'Pokračovať v úlohe →',current.id,'button primary') : button('preparation-home','Vybrať dnešnú úlohu →','','button primary'));
-    const second = scenario ? vividCard('Nanečisto. S istotou.',scenario.title,'Krátka situácia z Vašej profesie. Vyskúšajte si rozhodnutie ešte pred praxou.',photo(scenarioPhoto(scenario)),button('scenario','Vyskúšať situáciu →',scenario.id,'button')) : '';
-    const third = vividCard('Váš príbeh a pokrok','Pozrite, čo už máte za sebou.','Vlastné skúsenosti, reflexie a doklady práce máte vo svojom portfóliu.',growthPreview(),linkButton('portfolio','Otvoriť môj pokrok →','button'),'is-growth');
+    const first = vividCard(current ? 'Pokračujeme · ' + statusLabels[current.status] : 'Vaša profesia v praxi',currentSkill ? currentSkill.title : 'Moja dnešná úloha',current ? 'Pokračujte tam, kde ste skončili.' : 'Vyberte činnosť podľa zadania.',photo(firstPicture),current ? button('resume-practice',current.status === 'pending' ? 'Pozrieť zápis' : 'Pokračovať',current.id,'button primary') : button('preparation-home','Vybrať úlohu','','button primary'));
+    const second = scenario ? vividCard('Nanečisto. S istotou.',scenario.title,'Vyskúšajte si rozhodnutie z praxe.',photo(scenarioPhoto(scenario)),button('scenario','Vyskúšať situáciu',scenario.id,'button')) : '';
+    const third = vividCard('Váš príbeh a pokrok','Takto rastiem.','Moje skúsenosti a reflexie na jednom mieste.',growthPreview(),linkButton('portfolio','Moje portfólio','button'),'is-growth');
     const home = '<section class="ms-vivid-home">' + (guide?.homeMarkup() || '<h1>Čo dnes spolu zvládneme?</h1>' + button('guide-open','Napísať alebo povedať pokyn','','button primary')) + '<div class="ms-vivid-showcase">' + first + second + third + '</div></section>';
     const library = '<div class="menu-page">' + skillShelf() + skillMap() + '<div class="menu-controls" id="martin-skills"><h2>Môj lístok zručností</h2><div class="menu-filters" role="group" aria-label="Zobraziť zručnosti">' + [['all','Všetko'],['professional','Odborné'],['key','Kľúčové'],['confirmed','Potvrdené']].map(([value,label]) => button('filter-skills',label,value,'choice','aria-pressed="' + (menuFilter === value) + '"')).join('') + '</div></div><div class="chapter-grid">' + (groups || '<p>Zatiaľ tu nie je zručnosť s lokálnym potvrdením.</p>') + '</div><details class="menu-detail-fold menu-program"><summary>Profil absolventa a oblasti prípravy</summary><p>' + esc(program.profile.intro || '') + '</p>' + moduleOverview() + linkButton('profile','Otvoriť celé pôvodné znenie a zdroje →','text-link') + '</details></div>';
     return home + '<details class="ms-skill-library"' + (skillsLibraryOpen || openSkillId || menuFilter !== 'all' ? ' open' : '') + '><summary>Všetky moje zručnosti a profil odboru</summary>' + library + '</details>';
@@ -663,6 +677,8 @@
   function openModal(kind, heading, body) {
     if (!notRecording()) return;
     flush(); modalKind = kind;
+    if (kind === 'avatar-goal') dialog.setAttribute('class','ms-avatar-goal-dialog');
+    else dialog.removeAttribute('class');
     dialog.innerHTML = '<div class="modal-head"><h2 id="martin-dialog-title">' + esc(heading) + '</h2>' + button('modal-close','×','','close','aria-label="Zavrieť okno"') + '</div>' + body;
     dialog.setAttribute('aria-labelledby','martin-dialog-title');
     if (!dialog.open) dialog.showModal();
@@ -905,6 +921,7 @@
 
   const actions = {
     'guide-open':() => guide?.open(),
+    'avatar-goal':showAvatarGoal,
     'preparation-home':() => openPreparation(),
     'prepare-topic':value => openPreparation(value),
     'prepare-skill':value => { if (guard(skill(value),'Táto úloha nie je v aktuálnom odbore.')) openPreparation('',value); },
@@ -1041,7 +1058,7 @@
     if (form.id === 'martin-reflection-form' && role === 'student' && validDate(editingDate)) { model.dailyReflections[editingDate] = String(fields.get('reflection') || '').slice(0,6000); persist(true); dialog.close(); render(); tell('Denná reflexia je uložená.'); }
   });
   dialog.addEventListener('cancel',event => { if (!notRecording()) event.preventDefault(); });
-  dialog.addEventListener('close',() => { flush(); modalKind = ''; importCandidate = null; importAudioAssets = []; if (view === 'journal') render(); });
+  dialog.addEventListener('close',() => { flush(); dialog.removeAttribute('class'); modalKind = ''; importCandidate = null; importAudioAssets = []; if (view === 'journal') render(); });
   let draggedDay = '';
   document.addEventListener('dragstart',event => { draggedDay = role === 'student' ? event.target.closest('[data-ms-drag-day]')?.dataset.msDragDay || '' : ''; if (draggedDay) event.dataTransfer.setData('text/plain',draggedDay); });
   document.addEventListener('dragend',() => { draggedDay = ''; });
@@ -1090,6 +1107,7 @@
     externalBusy:() => !!(recording || recordingRequest || mediaBusy),
     save:immediate => { persist(immediate); return !storageProblem && !invalidRaw; },
     companion:practiceCompanion,
+    goalButton:avatarGoalButton,
     render:() => render(), tell, today:dateStamp,
     openStory:id => { reflectionStoryId = id; go('reflectionStudio'); }
   });
