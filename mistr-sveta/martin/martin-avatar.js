@@ -89,7 +89,7 @@
       } else if (event.key === 'Enter' || event.key === ' ') {
         event.preventDefault(); if (!event.repeat) nextSpot();
       } else if (event.key === 'Escape') {
-        event.preventDefault(); event.stopPropagation(); reset(state);
+        reset(state);
       }
     });
     control.addEventListener('click',event => {
