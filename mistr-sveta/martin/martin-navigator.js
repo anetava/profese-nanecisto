@@ -8,7 +8,7 @@
     {targetId:'6323-k', label:'6323 K · Hotelová akadémia', pattern:/\b(?:6323\s*k?|hotelov(?:a\s+akademia|u\s+akademiu|ej\s+akademie|ka|ku|ke|ky))\b/}
   ];
   const LABELS = {
-    journal:'Denník praxe', preparation:'Príprava pred praxou', day:'Moja zmena',
+    journal:'Denník praxe', preparation:'Príprava pred praxou', day:'Moja zmena', reflection:'Moja reflexia',
     planner:'Plánovač praxe', portfolio:'Moje portfólio', dictionary:'Slovník',
     career:'Kariérna mapa', profile:'Profil odboru', skill:'Mapa zručností',
     scenario:'Modelové situácie', program:'Výber odboru', help:'Pomoc so sprievodcom'
@@ -39,7 +39,7 @@
   function base(extra) {
     return Object.assign({
       intent:'none', targetId:null, confidence:'low', needsChoice:false,
-      message:'Napíš stránku alebo tému, ktorú chceš nájsť.',
+      message:'Napíšte stránku alebo tému, ktorú chcete nájsť.',
       candidates:[], requiresPractice:false, searchTerm:''
     }, extra || {});
   }
@@ -62,8 +62,8 @@
     return base({
       intent:intent, targetId:targetId || null, confidence:'high', searchTerm:searchTerm || '',
       requiresPractice:requiresPractice,
-      message:requiresPractice
-        ? 'Na prípravu si najskôr vyber zručnosť a začni nácvik.'
+      message:intent === 'help' ? 'Napíšte napríklad „Idem na prax“, „Idem z praxe“, „Otvorte denník“ alebo názov zručnosti.' : requiresPractice
+        ? 'Vyberte činnosť podľa zadania. Potom otvoríme prípravu.'
         : 'Otvorím: ' + label + (searchTerm ? ' · ' + searchTerm : '') + '.'
     });
   }
@@ -75,7 +75,7 @@
       seen.add(key); return true;
     }).slice(0,5);
     return base({needsChoice:choices.length > 0, confidence:'medium', candidates:choices,
-      message:message || 'Môže ísť o viac možností. Vyber, čo chceš otvoriť.'});
+      message:message || 'Môže ísť o viac možností. Vyberte, čo chcete otvoriť.'});
   }
   function clauses(query) {
     const text = fold(query).replace(/[.!?;:,\n]+/g,'|')
@@ -174,7 +174,7 @@
   function search(text, program, type) {
     const wanted = terms(text);
     if (!wanted.length || wanted.every(word => GENERIC.has(word))) {
-      return base({message:'Spresni tému, napríklad rezervácia izby, pokladnica alebo hygiena.'});
+      return base({message:'Spresnite tému, napríklad rezervácia izby, pokladnica alebo hygiena.'});
     }
     const rawPhrase = normalize(text).split(' ').filter(word => word && !STOP.has(word)).join(' ');
     const matches = [];
@@ -202,7 +202,7 @@
     matches.sort((a,b) => b.score - a.score || b.coverage - a.coverage ||
       a.entry.label.localeCompare(b.entry.label,'sk'));
     if (!matches.length) return base({
-      message:'V aktuálnom odbore som túto tému nenašiel. Skús kratší názov zručnosti alebo zmeň odbor.',
+      message:'V aktuálnom odbore som túto tému nenašiel. Skúste kratší názov zručnosti alebo zmeňte odbor.',
       searchTerm:text
     });
     const top = matches[0];
@@ -217,10 +217,38 @@
       searchTerm:text
     });
     return Object.assign(choose(relevant.map(item => candidate(item.entry.intent,item.entry.targetId,
-      item.entry.label,item.entry.description)), 'Našiel som súvisiace možnosti v tomto odbore. Ktorú chceš otvoriť?'),
+      item.entry.label,item.entry.description)), 'Našiel som súvisiace možnosti v tomto odbore. Ktorú chcete otvoriť?'),
       {searchTerm:text});
   }
+  function isReflectionRequest(text) {
+    text = normalize(text);
+    // A named learning item stays a content search, even if its title mentions reflection.
+    if (/\b(?:zrucnost[a-z]*|kompetenci[a-z]*|situaci[a-z]*|scenar[a-z]*)\b/.test(text)) return false;
+    if (/^(?:(?:moja|moju|dnesna|dnesnu|vlastna|vlastnu)\s+)?(?:reflexia|reflexiu|sebareflexia|sebareflexiu)(?:\s+(?:z|po)\s+prax(?:e|i))?$/.test(text)) return true;
+    if (/\b(?:chcem|potrebujem|otvor(?:it|te)?|ukaz(?:at|te)?|zobraz(?:it|te)?|najdi|vyhladaj|zacat|zacni|prejst)\s+(?:(?:mi|si|moju|dnesnu|vlastnu|na|s|so)\s+)*(?:reflexi[au]|sebareflexiu)\b/.test(text)) return true;
+    return /\b(?:zhodnotit|zreflektovat|vyhodnotit)\s+(?:si\s+)?(?:(?:dnesnu|moju|svoju|uplynulu)\s+)?(?:prax|sluzbu|zmenu)\b/.test(text);
+  }
+  function practicePhases(text) {
+    const found = [];
+    if (/\b(?:idem|ideme|jdem|jdu|jdeme|ist|jit|nastupujem|zacinam|chystam sa|chystame sa)\s+(?:(?:prave|teraz|dnes)\s+)?na\s+prax(?:i)?\b/.test(text)) found.push('preparation');
+    if (/\b(?:idem|ideme|vraciam sa|vraciame sa|vratil som sa|vratila som sa|prichadzam)\s+(?:(?:prave|teraz)\s+)?z\s+prax(?:e|i)\b/.test(text) ||
+      /\b(?:som|sme)\s+(?:(?:uz|prave|teraz)\s+)?po\s+(?:praxi|praxe|sluzbe|zmene)\b/.test(text) ||
+      /\b(?:skoncil[ai]?|dokoncil[ai]?|ukoncil[ai]?)\s+(?:(?:som|sme)\s+)?(?:(?:uz|prave|teraz)\s+)?(?:(?:dnesnu|svoju|moju)\s+)?(?:prax|sluzbu|zmenu)\b/.test(text) ||
+      /\b(?:koncim|koncime)\s+(?:(?:dnesnu|svoju|moju)\s+)?(?:prax|sluzbu|zmenu)\b/.test(text) ||
+      /\b(?:mam|mame)\s+(?:uz\s+)?prax\s+za\s+sebou\b/.test(text)) found.push('reflection');
+    if (/\b(?:som|sme|jsem|jsme)\s+(?:(?:uz|prave|teraz)\s+)?na\s+prax(?:i)?\b/.test(text)) found.push('day');
+    return found;
+  }
+  function reflectionDestination(context, query) {
+    const text = normalize(query);
+    if (/\b(?:vcera|predvcerom|zajtra|pozajtra|minuly|minulu|minuleho|pondelka|utorka|stredy|stvrtka|piatka|soboty|nedele)\b/.test(text) || /\b\d{1,4}[./-]\d{1,2}(?:[./-]\d{1,4})?\b/.test(query)) {
+      return choose([candidate('journal',null,'Vybrať deň v denníku'),candidate('reflection',null,'Dnešná reflexia')],
+        'Pre konkrétny deň otvorte denník, alebo zvoľte dnešnú reflexiu.');
+    }
+    return route('reflection',context);
+  }
   function isPreparation(text) {
+    if (/\b(?:skoncil[ai]?|dokoncil[ai]?|ukoncil[ai]?)\b.*\bpripravu\b/.test(text)) return false;
     if (/\b(?:pred praxou|pred praxi|pred zmenou|priprava na prax|pripravu na prax|pripravit na prax|pripravit sa na prax)\b/.test(text)) return true;
     if (!/\bpriprav(?:a|u|y|e|ou)\b/.test(text)) return false;
     const otherPages = /\b(?:denn?i(?:k[a-z]*|c[a-z]*)|portfoli[a-z]*|planovac[a-z]*|kalendar[a-z]*|slovnik[a-z]*|profil[a-z]*|karier[a-z]*)\b/g;
@@ -236,22 +264,24 @@
     if (/\b(?:kalendar[a-z]*|planovac[a-z]*|rozvrh[a-z]*)\b|\bplan praxe\b|\b(?:moj|dnesny|tyzdenny|mesacny)\s+plan\b/.test(text) ||
       terms(text).join(' ') === 'plan') add('planner');
     if (/\bportfoli[a-z]*\b|\b(?:moje|mojich|moju)\s+(?:doklady|dokladov|fotky|hotove prace)\b|\bdoklady (?:prace|z praxe)\b/.test(text)) add('portfolio');
+    if (/\b(?:moj|vlastny)\s+pokrok\b|\b(?:ukaz|ukazte|zobraz|zobrazte|otvor|otvorte)(?:\s+mi)?\s+pokrok\b/.test(text)) add('portfolio');
     if (/\bslovnik[a-z]*|slovnicek[a-z]*|glosar[a-z]*\b/.test(text)) add('dictionary');
     if (/\bkarier[a-z]*\b|\bkam mierim\b|\bco po skole\b|\b(?:buduca|budouci)\s+prac[a-z]*\b|\bpracovne uplatnenie\b/.test(text)) add('career');
     if (/\b(?:moj|moje|mojeho)\s+(?:profil[a-z]*|ucet)\b|\b(?:zmenit|upravit|zmen|uprav)\s+(?:meno|prezyvku)\b/.test(text)) add('profile','student');
     else if (/\bprofil(?:u|om)?\b|\bsvp\b|\bskolsky (?:vzdelavaci )?program\b/.test(text)) add('profile');
     if (isPreparation(text)) add('preparation');
+    if (isReflectionRequest(text)) add('reflection');
     return found;
   }
   function resolveInner(query, context) {
     const parts = clauses(query);
     const text = parts.positive.join(' ');
     if (!text) return base({
-      message:parts.hadNegative ? 'Rozumiem, tento pokyn nevykonám. Napíš, čo chceš otvoriť namiesto toho.'
-        : 'Napíš napríklad „Otvor denník“, „Ukáž prípravu“ alebo názov zručnosti.'
+      message:parts.hadNegative ? 'Rozumiem, tento pokyn nevykonám. Napíšte, čo chcete otvoriť namiesto toho.'
+        : 'Napíšte napríklad „Idem na prax“, „Idem z praxe“, „Otvorte denník“ alebo názov zručnosti.'
     });
     if (mutation.test(text)) return base({
-      message:'Viem ti otvoriť stránky a nájsť zručnosti. Záznamy neukladám, nemažem ani nepotvrdzujem. Napíš, čo chceš otvoriť.'
+      message:'Viem Vám otvoriť stránky a nájsť zručnosti. Záznamy neukladám, nemažem ani nepotvrdzujem. Napíšte, čo chcete otvoriť.'
     });
     const programCommand = /\b(?:prepni|prepnite|prepnut|zmen|zmenit|zmenit|vyber|vybrat|prejdi)\b.*\b(?:odbor|program|kuchar|casnik|cisnik|servirk|hotelov|6445|6444|6323)/.test(text) ||
       /\b(?:iny|jiny|zmenit|vyber)\s+odbor\b/.test(text);
@@ -268,7 +298,7 @@
         message:'Otvorím odbor: ' + programMatches[0].label + '.'
       });
       return choose((programMatches.length ? programMatches : offeredPrograms).map(p =>
-        candidate('program',p.targetId,p.label,'Odbor')), 'Ktorý odbor chceš otvoriť?');
+        candidate('program',p.targetId,p.label,'Odbor')), 'Ktorý odbor chcete otvoriť?');
     }
     const targets = Array.from(new Map(parts.positive.flatMap(explicitDestinations)
       .map(target => [target.intent + ':' + (target.targetId || ''),target])).values());
@@ -281,6 +311,7 @@
         const entry = entries.find(item => wanted.length && wanted.every(term => terms(item.term).includes(term)));
         return route('dictionary',context,null,entry ? String(entry.term) : '');
       }
+      if (target.intent === 'reflection') return reflectionDestination(context,query);
       return route(target.intent,context,target.targetId);
     }
     if (/\b(?:co znamena|co je|vysvetli pojem|vyznam pojmu)\b/.test(text)) {
@@ -297,9 +328,16 @@
     const explicitSkill = /\b(?:zrucnost[a-z]*|kompetenci[a-z]*)\b/.test(text);
     if (explicitScenario && !terms(text).length) {
       return choose((context.program && context.program.scenarios || []).map(s =>
-        candidate('scenario',s.id,s.title,'Modelová situácia')), 'Vyber si modelovú situáciu.');
+        candidate('scenario',s.id,s.title,'Modelová situácia')), 'Vyberte si modelovú situáciu.');
     }
     if (explicitSkill && !terms(text).length) return route('skill',context);
+    const searchParts = parts.positive.filter(part => /\b(?:najdi|najst|vyhladaj|vyhladajte|vyhladat|hladaj|hladam)\b/.test(part));
+    if (searchParts.length) return search(searchParts.join(' '),context.program,explicitScenario ? 'scenario' : explicitSkill ? 'skill' : null);
+    if (!explicitScenario && !explicitSkill) {
+      const phases = [...new Set(parts.positive.flatMap(practicePhases))];
+      if (phases.length > 1) return choose(phases.map(intent => candidate(intent)), 'Chcete sa pripraviť, pokračovať v práci alebo sa vrátiť k tomu, čo ste zažili?');
+      if (phases.length === 1) return phases[0] === 'reflection' ? reflectionDestination(context,query) : route(phases[0],context);
+    }
     const dayQuestion = text.replace(/\b(?:neviem|nevim|prosim|povedz mi|povedz|ukaz mi)\b/g,'').replace(/\s+/g,' ').trim();
     if (/\b(?:moja|moju|dnesna|dnesnu)\s+zmen[a-z]*\b|\b(?:idem|ideme|jdem|jdu|jdeme|nastupujem|zacinam)\s+(?:teraz\s+)?na\s+prax(?:i)?\b/.test(text) ||
       /^(?:(?:uz|teraz)\s+)?(?:som|sme|jsem|jsme)(?:\s+teraz)?\s+na\s+prax(?:i)?(?:\s+teraz)?$/.test(text) ||
@@ -315,11 +353,12 @@
   function resolve(query, options) {
     const context = options && typeof options === 'object' ? options : {};
     if (typeof query !== 'string' || !query.trim()) return base();
-    if (query.length > 600) return base({message:'Skús kratší pokyn: názov stránky alebo niekoľko slov o téme.'});
+    if (query.length > 600) return base({message:'Skúste kratší pokyn: názov stránky alebo niekoľko slov o téme.'});
     const result = resolveInner(query,context), parsed = clauses(query);
     const contradictory = result.intent !== 'none' && parsed.denied.some(part => {
       const clean = part.replace(new RegExp(negative.source,'g'),' ');
       if (explicitDestinations(clean).some(target => target.intent === result.intent && target.targetId === result.targetId)) return true;
+      if (practicePhases(clean).includes(result.intent)) return true;
       if (result.intent === 'program') return PROGRAMS.some(item => item.targetId === result.targetId && item.pattern.test(clean));
       if (result.intent === 'skill' || result.intent === 'scenario') {
         const deniedTerms = terms(clean).filter(term => !GENERIC.has(term));
@@ -334,8 +373,8 @@
         : result.candidates[0] && result.candidates[0].label || LABELS[result.intent];
       const option = Object.assign(candidate(result.intent,result.targetId,label),{searchTerm:result.searchTerm});
       return Object.assign(choose([option],contradictory
-        ? 'Nie je mi jasné, či to chceš otvoriť. Vyber možnosť alebo napíš iný cieľ.'
-        : 'Stránku neotvorím automaticky. Ak budeš chcieť, môžeš si ju vybrať.'),{searchTerm:result.searchTerm});
+        ? 'Nie je mi jasné, či to chcete otvoriť. Vyberte možnosť alebo napíšte iný cieľ.'
+        : 'Stránku neotvorím automaticky. Ak budete chcieť, môžete si ju vybrať.'),{searchTerm:result.searchTerm});
     }
     return result;
   }

@@ -152,7 +152,7 @@
       const missing = p.preparation.checks.findIndex(value => !value);
       if (missing >= 0) return {text:['Najprv si potvrďte, že poznáte dnešné zadanie. Ak ho ešte nemáte, spýtajte sa vyučujúceho.','Prejdite si s vyučujúcim bezpečný postup na pracovisku. Potom potvrďte druhý bod.','Overte si pomôcky a koho požiadate o pomoc. Potom potvrďte tretí bod.'][missing],selector:'[data-ms-precheck="' + missing + '"]'};
       if (!p.preparation.note.trim() && !p.preparation.audio) return {text:'Zapíšte jednou vetou, čo chcete dnes zvládnuť. Môžete to aj nahrať hlasom.',selector:'[data-ms-note="preparation.note"]'};
-      return {text:'Príprava je vyplnená. Tlačidlom Dokončiť prípravu otvoríte vlastný zápis z práce.',selector:'[data-ms-action="practice-next"]'};
+      return {text:'Príprava je vyplnená. Tlačidlom Začať prax otvoríte vlastný zápis z práce.',selector:'[data-ms-action="practice-next"]'};
     }
     if (p.status === 'practice') return p.work.note.trim() || p.work.audio || p.work.photo
       ? {text:'Máte zachytený postreh alebo doklad. Po skončení úlohy prejdite k reflexii.',selector:'[data-ms-action="practice-next"]'}
@@ -171,7 +171,7 @@
   function studentLayout(body) {
     const context = journeyContext();
     const map = window.MartinWayfinding?.render(context) || '';
-    return '<div class="ms-focus-layout">' + map + '<div class="ms-student-content ms-focus-content"><div class="ms-page-content">' + body + '</div></div></div>';
+    return '<div class="ms-focus-layout ms-vivid-layout' + (view === 'path' ? ' is-home' : '') + '">' + map + '<div class="ms-student-content ms-focus-content"><div class="ms-page-content">' + body + '</div></div></div>';
   }
   function updateJourney() {
     const hint = document.querySelector('#ms-current-hint');
@@ -220,7 +220,7 @@
 
   function nav() {
     const entries = [['path','Moja cesta'],['day','Moja prax'],['planner','Plánovač'],['journal','Denník'],['portfolio','Portfólio'],['career','Kariérna mapa'],['dictionary','Slovník']];
-    return '<header class="bar studio-header ms-focus-bar"><div class="shell bar-inner"><button type="button" class="wordmark" data-ms-action="go" data-value="path"><span>MAJSTER SVETA<span aria-hidden="true">.</span></span><small>' + esc(program.title) + ' · Martin</small></button><details class="ms-app-menu"><summary>Menu</summary><div class="ms-app-menu-panel"><nav id="primary-menu" aria-label="Hlavná navigácia">' + entries.map(([id,label]) => button('go',label,id,'nav-link',view === id ? 'aria-current="page"' : '')).join('') + '</nav><div class="bar-tools">' + button('profile-edit','Môj profil a záloha','','profile-btn','aria-haspopup="dialog"') + button('role',role === 'student' ? 'Pohľad: žiak' : role === 'teacher' ? 'Pohľad: pedagóg · ukážka' : 'Pohľad: vedenie · ukážka','','text-link','aria-haspopup="dialog"') + '</div><div class="martin-context"><label for="martin-program">Môj odbor<select id="martin-program" aria-label="Odbor">' + programs.map(p => '<option value="' + esc(p.id) + '"' + (p.id === program.id ? ' selected' : '') + '>' + esc(p.code + ' · ' + p.title) + '</option>').join('') + '</select></label><small>' + esc(DATA.school.shortName || DATA.school.name) + ' · Martin</small></div></div></details></div></header>';
+    return '<header class="bar studio-header ms-focus-bar"><div class="shell bar-inner"><button type="button" class="wordmark" data-ms-action="go" data-value="path"><span>MAJSTER SVETA<span aria-hidden="true">.</span></span><small>' + esc(program.title) + ' · Martin</small></button><nav class="ms-vivid-nav" aria-label="Rýchla navigácia">' + [['path','Moja cesta'],['day','Prax'],['journal','Denník'],['portfolio','Portfólio']].map(([id,label]) => button('go',label,id,'nav-link',view === id ? 'aria-current="page"' : '')).join('') + '</nav><details class="ms-app-menu"><summary>Menu</summary><div class="ms-app-menu-panel"><nav id="primary-menu" aria-label="Hlavná navigácia">' + entries.map(([id,label]) => button('go',label,id,'nav-link',view === id ? 'aria-current="page"' : '')).join('') + '</nav><div class="bar-tools">' + button('profile-edit','Môj profil a záloha','','profile-btn','aria-haspopup="dialog"') + button('role',role === 'student' ? 'Pohľad: žiak' : role === 'teacher' ? 'Pohľad: pedagóg · ukážka' : 'Pohľad: vedenie · ukážka','','text-link','aria-haspopup="dialog"') + '</div><div class="martin-context"><label for="martin-program">Môj odbor<select id="martin-program" aria-label="Odbor">' + programs.map(p => '<option value="' + esc(p.id) + '"' + (p.id === program.id ? ' selected' : '') + '>' + esc(p.code + ' · ' + p.title) + '</option>').join('') + '</select></label><small>' + esc(DATA.school.shortName || DATA.school.name) + ' · Martin</small></div></div></details></div></header>';
   }
   function footer() {
     return '<footer class="shell footer"><span id="martin-save-state">' + esc(storageProblem || 'Zápisy v tomto prehliadači') + '</span><div>' + linkButton('profile','Profil absolventa','text-link') + ' · <a class="text-link" href="podklady/index.html" target="_blank" rel="noopener">Obsah a zdroje</a> · ' + button('profile-edit','Môj profil a záloha','','text-link') + '</div></footer>';
@@ -279,14 +279,36 @@
   function moduleOverview() {
     return '<div class="module-grid">' + program.areas.map(a => '<details><summary>' + esc(a.title) + '</summary><p>' + esc(a.intro || '') + '</p>' + ((a.subjects || []).length ? '<h3>Predmety uvedené v podklade</h3><ul>' + a.subjects.map(text => '<li>' + esc(text) + '</li>').join('') + '</ul>' : '') + ((a.verification || []).length ? '<h3>Overovanie uvedené v podklade</h3><ul>' + a.verification.map(text => '<li>' + esc(text) + '</li>').join('') + '</ul>' : '') + program.competencies.filter(c => c.areaId === a.id).map(c => button('skill',c.title + ' →',c.id,'text-link')).join(' ') + '</details>').join('') + '</div>';
   }
+  function growthPreview() {
+    const stats = window.MartinReflectionModel.summarize({program,topics:practiceTopics(),stories:model.guidedReflections,practices:model.practices});
+    const profession = program.id === '6445-h' ? 'chef' : program.id === '6444-h' ? 'waiter' : 'hotel';
+    const image = '<img src="photos/reflection-characters.png?v=20261228-martin7" alt="" decoding="async">';
+    return '<div class="ms-vivid-growth-preview"><div class="ms-growth-figure" data-profession="' + profession + '" data-fill="' + Math.min(6,stats.coveredTopics) + '" aria-hidden="true"><div class="ms-growth-base">' + image + '</div><div class="ms-growth-colour">' + image + '</div></div><div class="ms-vivid-growth-caption"><strong>' + stats.coveredTopics + ' zo ' + stats.totalTopics + '</strong><small>oblastí s vlastnou reflexiou</small></div></div>';
+  }
+  function practiceCompanion() {
+    return '<aside class="ms-vivid-companion" aria-label="Môj pokrok"><span class="ey">Môj posun · ' + esc(program.title) + '</span>' + growthPreview() + '<h2>Každá skúsenosť sa počíta.</h2><p>Dokončené reflexie vyfarbujú Vašu postavu. K svojim skúsenostiam sa môžete kedykoľvek vrátiť.</p>' + linkButton('portfolio','Pozrieť môj pokrok →','text-link') + '</aside>';
+  }
+  function vividHero(heading,kicker,description,picture,caption) {
+    return '<header class="ms-vivid-task-hero"><div class="ms-vivid-task-copy"><span class="ey">' + esc(kicker) + '</span><h1>' + esc(heading) + '</h1><p>' + esc(description || '') + '</p></div><figure>' + photo(picture) + '<figcaption>' + esc(caption || program.title) + '</figcaption></figure></header>';
+  }
+  function vividCard(kicker,heading,description,visual,action,extra = '') {
+    return '<article class="ms-vivid-card ' + extra + '"><div class="ms-vivid-card-visual">' + visual + '</div><div class="ms-vivid-card-copy"><span class="ey">' + esc(kicker) + '</span><h2>' + esc(heading) + '</h2><p>' + esc(description) + '</p>' + action + '</div></article>';
+  }
+
   function pathPage() {
     const groups = program.areas.map(a => {
       const skills = program.competencies.filter(c => c.areaId === a.id && acceptsSkill(c));
       if (!skills.length) return '';
       return '<details class="chapter-tile" data-area="' + esc(a.id) + '"' + (skills.some(c => c.id === openSkillId) ? ' open' : '') + '><summary>' + photo(areaPhoto(a)) + '<span><strong>' + esc(a.title) + '</strong><small>Počet zručností · ' + skills.length + '</small></span></summary><section class="menu-section" data-chapter="' + esc(a.id) + '"><header class="menu-section-head">' + photo(areaPhoto(a),'menu-section-image') + '<h2>' + esc(a.title) + '</h2><small>' + skills.length + '</small></header>' + (a.intro ? '<p class="martin-area-intro">' + esc(a.intro) + '</p>' : '') + '<div class="menu-rows">' + skills.map(skillRow).join('') + '</div></section></details>';
     }).join('');
-    const current = resumePractice();
-    const home = '<section class="ms-home-focus"><header class="ms-focus-heading"><span class="ey">Moja cesta · ' + esc(program.title) + '</span><h1>Čo teraz potrebujete?</h1><p>Vyberte jednu možnosť. Ďalším krokom Vás prevedieme.</p></header>' + (current ? '<section class="ms-home-resume"><span class="ey">' + esc(statusLabels[current.status]) + '</span><h2>' + esc(skill(current.competencyId).title) + '</h2>' + button('resume-practice',current.status === 'pending' ? 'Pozrieť odovzdaný zápis' : 'Pokračovať v mojej úlohe',current.id,'button primary') + '</section>' : '') + '<div class="ms-home-grid"><button type="button" class="ms-home-tile" data-ms-action="preparation-home"><span aria-hidden="true">1</span><strong>Idem na prax</strong><small>Vyberiem si dnešnú úlohu.</small></button><button type="button" class="ms-home-tile" data-ms-action="day-reflection" data-value="' + dateStamp() + '"><span aria-hidden="true">2</span><strong>Chcem zachytiť reflexiu</strong><small>Vrátim sa k tomu, čo som zažil/a.</small></button><button type="button" class="ms-home-tile" data-ms-action="go" data-value="portfolio"><span aria-hidden="true">3</span><strong>Chcem vidieť svoj pokrok</strong><small>Otvorím svoje portfólio.</small></button></div><details class="ms-home-help"><summary>Potrebujem pomôcť nájsť niečo iné</summary>' + (guide?.homeMarkup() || button('guide-open','Otvoriť pomocníka','','button')) + '</details></section>';
+    const current = resumePractice(), currentSkill = current && skill(current.competencyId);
+    const firstPicture = currentSkill ? competencyPhoto(currentSkill) : programPhoto();
+    const scenarios = program.scenarios || [], freshScenarios = scenarios.filter(item => !model.scenarios[item.id]?.saved);
+    const scenario = freshScenarios.find(item => scenarioPhoto(item).src !== firstPicture.src) || freshScenarios[0] || scenarios.find(item => scenarioPhoto(item).src !== firstPicture.src) || scenarios[0];
+    const first = vividCard(current ? 'Pokračujeme · ' + statusLabels[current.status] : 'Vaša profesia v praxi',currentSkill ? currentSkill.title : 'Skúsenosť začína pri skutočnej úlohe.',current ? 'Váš zápis je uložený. Pokračujte tam, kde ste skončili.' : 'Vyberte činnosť, ktorú máte dnes zadanú.',photo(firstPicture),current ? button('resume-practice',current.status === 'pending' ? 'Pozrieť môj zápis →' : 'Pokračovať v úlohe →',current.id,'button primary') : button('preparation-home','Vybrať dnešnú úlohu →','','button primary'));
+    const second = scenario ? vividCard('Nanečisto. S istotou.',scenario.title,'Krátka situácia z Vašej profesie. Vyskúšajte si rozhodnutie ešte pred praxou.',photo(scenarioPhoto(scenario)),button('scenario','Vyskúšať situáciu →',scenario.id,'button')) : '';
+    const third = vividCard('Váš príbeh a pokrok','Pozrite, čo už máte za sebou.','Vlastné skúsenosti, reflexie a doklady práce máte vo svojom portfóliu.',growthPreview(),linkButton('portfolio','Otvoriť môj pokrok →','button'),'is-growth');
+    const home = '<section class="ms-vivid-home">' + (guide?.homeMarkup() || '<h1>Čo dnes spolu zvládneme?</h1>' + button('guide-open','Napísať alebo povedať pokyn','','button primary')) + '<div class="ms-vivid-showcase">' + first + second + third + '</div></section>';
     const library = '<div class="menu-page">' + skillShelf() + skillMap() + '<div class="menu-controls" id="martin-skills"><h2>Môj lístok zručností</h2><div class="menu-filters" role="group" aria-label="Zobraziť zručnosti">' + [['all','Všetko'],['professional','Odborné'],['key','Kľúčové'],['confirmed','Potvrdené']].map(([value,label]) => button('filter-skills',label,value,'choice','aria-pressed="' + (menuFilter === value) + '"')).join('') + '</div></div><div class="chapter-grid">' + (groups || '<p>Zatiaľ tu nie je zručnosť s lokálnym potvrdením.</p>') + '</div><details class="menu-detail-fold menu-program"><summary>Profil absolventa a oblasti prípravy</summary><p>' + esc(program.profile.intro || '') + '</p>' + moduleOverview() + linkButton('profile','Otvoriť celé pôvodné znenie a zdroje →','text-link') + '</details></div>';
     return home + '<details class="ms-skill-library"' + (skillsLibraryOpen || openSkillId || menuFilter !== 'all' ? ' open' : '') + '><summary>Všetky moje zručnosti a profil odboru</summary>' + library + '</details>';
 
@@ -317,10 +339,8 @@
   function preparationPage() {
     const selected = skill(preparationSkillId), topic = topicForSkill(preparationSkillId);
     if (selected) {
-      const existing = unfinishedForSkill(selected.id);
-      const level = existing?.level || Math.min(3,maxLevel(selected.id) + 1);
-      return '<section class="ms-focus-practice"><header class="ms-focus-heading"><span class="ey">Vybraná úloha</span><h1>' + esc(selected.title) + '</h1><p>' + esc(tasksFor(selected)[level-1]) + '</p></header><div class="ms-focus-actions">' + button('start-practice',existing ? (existing.status === 'pending' ? 'Pozrieť odovzdaný zápis' : 'Pokračovať v tejto úlohe') : 'Začať prípravu',selected.id,'button primary','id="ms-start-confirm"') + button('prepare-topic','Vybrať inú úlohu',topic?.id || '','text-link') + '</div><details class="ms-task-details"><summary>Ukázať postup, pomôcky a kritériá</summary><div class="ms-task-details-body">' + photo(competencyPhoto(selected)) + '<h2>Ako postupovať</h2><ol>' + (selected.steps || []).map(line => '<li>' + esc(line) + '</li>').join('') + '</ol><h3>Čo si pripraviť</h3><p>' + esc(topic?.learnerPrompt || 'S vyučujúcim si potvrďte zadanie, pomôcky a bezpečný postup.') + '</p><h3>Čo na konci ukážete</h3><p>' + esc(selected.evidence || 'Vlastný zápis a doklad práce podľa zadania.') + '</p><ul>' + checksFor(selected).map(line => '<li>' + esc(line) + '</li>').join('') + '</ul>' + sourceRefs(selected) + '</div></details>' + (existing ? '<p class="meta">Zápis z ' + esc(dateLabel(existing.day)) + ' · ' + esc(statusLabels[existing.status]) + '.</p>' : '') + '</section>';
-
+      const existing = unfinishedForSkill(selected.id), level = existing?.level || Math.min(3,maxLevel(selected.id) + 1);
+      return '<article class="ms-vivid-practice">' + vividHero(selected.title,'Vybraná úloha · ' + (topic?.title || program.title),tasksFor(selected)[level-1],competencyPhoto(selected),program.title) + '<div class="ms-vivid-workspace"><section class="ms-vivid-working"><span class="ey">Váš ďalší krok</span><h2>Máte túto úlohu zadanú?</h2><p>Pripravíme sa na ňu krok za krokom. Váš cieľ a postrehy zostanú pri tejto úlohe.</p><div class="ms-focus-actions">' + button('start-practice',existing ? (existing.status === 'pending' ? 'Prezrieť odovzdaný zápis' : 'Pokračovať v tejto úlohe') : 'Začať prípravu →',selected.id,'button primary','id="ms-start-confirm"') + button('prepare-topic','Vybrať inú úlohu',topic?.id || '','text-link') + '</div><details class="ms-task-details"><summary>Postup, pomôcky a kritériá</summary><ol>' + (selected.steps || []).map(line => '<li>' + esc(line) + '</li>').join('') + '</ol><p>' + esc(topic?.learnerPrompt || 'S vyučujúcim si potvrďte zadanie, pomôcky a bezpečný postup.') + '</p><p>' + esc(selected.evidence || '') + '</p><ul>' + checksFor(selected).map(line => '<li>' + esc(line) + '</li>').join('') + '</ul>' + sourceRefs(selected) + '</details>' + (existing ? '<p class="meta">Zápis z ' + esc(dateLabel(existing.day)) + ' · ' + esc(statusLabels[existing.status]) + '.</p>' : '') + '</section>' + practiceCompanion() + '</div></article>';
     }
     const current = resumePractice(), planned = model.calendar[dateStamp()];
     const contextCards = (current || planned) && !preparationTopicId && !preparationSearch.trim() ? '<details class="ms-task-details"><summary>' + (current ? 'Mám rozpracovanú úlohu' : 'Mám naplánovanú prax') + '</summary>' + (current ? '<p>' + esc(skill(current.competencyId).title) + '</p>' + button('resume-practice','Pokračovať v rozpracovanej úlohe',current.id,'button') : '<p>' + esc(planned.title) + '</p>' + button('plan-edit','Otvoriť môj plán',dateStamp(),'button')) + '</details>' : '';
@@ -343,10 +363,25 @@
     return '<header class="ms-start-header"><span class="ey">Mapa praxe · prehľad kroku</span><h1>' + esc(labels[journeyStage]) + '</h1><p>' + esc(descriptions[journeyStage]) + '</p></header><div class="ms-context-cards"><section class="ms-help-card"><h2>' + (saved ? 'Čo už máte uložené' : 'Čo tu bude nasledovať') + '</h2>' + (saved || '<p>Tento krok zatiaľ nemá vlastný zápis. Aplikácia Vás k nemu privedie po dokončení predchádzajúcich krokov.</p>') + '</section><section class="ms-help-card"><span class="ey">Váš ďalší krok</span><h2>' + esc(p ? statusLabels[p.status] : 'Vybrať dnešnú úlohu') + '</h2><p>' + esc(nextPracticeHint(p).text) + '</p>' + button(p ? 'journey-current' : 'preparation-home',p ? (p.status === 'approved' ? 'Pozrieť portfólio' : p.status === 'pending' ? 'Prezrieť odovzdaný zápis' : 'Pokračovať v rozpracovanom kroku') : 'Vybrať činnosť','','button primary') + (p ? button('preparation-home','Pripraviť ďalšiu úlohu','','text-link') : '') + '</section></div>';
   }
 
+  function openAfterPracticeReflection() {
+    if (role !== 'student' || !notRecording()) return false;
+    const today = dateStamp(), opened = view === 'reflectionStudio' ? model.guidedReflections[reflectionStoryId] : null;
+    if (opened?.day === today) { reflectionStudio.openExisting(opened.id); return true; }
+    const eligible = model.practices.filter(p => p.day === today && (['reflection','returned'].includes(p.status) || p.status === 'practice' && !!(p.work.note.trim() || p.work.audio || p.work.photo)));
+    const explicit = ['day','journey'].includes(view) ? eligible.find(p => p.id === (view === 'journey' ? journeyRecordId : selectedPracticeId)) : null;
+    const target = explicit || eligible.slice().sort((a,b) => String(b.updatedAt || b.id).localeCompare(String(a.updatedAt || a.id)))[0];
+    if (target) { selectedPracticeId = target.id; reflectionStudio.open(target.day,target.id); return true; }
+    const id = 'day:' + today, existing = !!model.guidedReflections[id];
+    reflectionStudio.open(today);
+    if (!existing && model.guidedReflections[id]) { model.guidedReflections[id].sourceType = 'practice'; persist(true); render(); }
+    return true;
+  }
+
   function runGuideAction(action) {
     if (!notRecording()) return false;
     if (role !== 'student') { tell('Sprievodca je dostupný v pohľade žiaka.'); return false; }
     const id = action.targetId;
+    if (action.intent === 'reflection') return openAfterPracticeReflection();
     if (action.intent === 'program') { if (!programById(id)) return false; if (id === program.id) go('path'); else switchProgram(id); return true; }
     if (action.intent === 'skill') {
       if (id) { if (!skill(id)) return false; openPreparation('',id); }
@@ -357,7 +392,7 @@
     if (action.intent === 'profile' && id === 'student') { editProfile(); return true; }
     if (action.intent === 'day' || action.intent === 'preparation') {
       const current = resumePractice();
-      if (!current) openPreparation();
+      if (!current || action.intent === 'preparation' && (['reflection','returned','pending'].includes(current.status) || guidedComplete(current))) openPreparation();
       else {
         selectedPracticeId = current.id;
         if (action.intent === 'day' || current.status === 'preparation') go('day');
@@ -427,7 +462,7 @@
   }
   function taskDetails(p) {
     const c = skill(p.competencyId);
-    return '<details class="ms-task-details"><summary>Zadanie, postup a kritériá</summary><div class="ms-task-details-body">' + photo(competencyPhoto(c)) + '<p>' + esc(tasksFor(c)[p.level-1]) + '</p><h3>Ako postupovať</h3><ol>' + (c.steps || []).map(line => '<li>' + esc(line) + '</li>').join('') + '</ol><h3>Čo pri nácviku sledujeme</h3><ul>' + checksFor(c).map(line => '<li>' + esc(line) + '</li>').join('') + '</ul><p>' + esc(c.evidence || '') + '</p><small>Úroveň nácviku ' + p.level + '/3 · ' + esc(dateLabel(p.day)) + '</small>' + sourceRefs(c) + '</div></details>';
+    return '<details class="ms-task-details"><summary>Zadanie, postup a kritériá</summary><div class="ms-task-details-body"><p>' + esc(tasksFor(c)[p.level-1]) + '</p><h3>Ako postupovať</h3><ol>' + (c.steps || []).map(line => '<li>' + esc(line) + '</li>').join('') + '</ol><h3>Čo pri nácviku sledujeme</h3><ul>' + checksFor(c).map(line => '<li>' + esc(line) + '</li>').join('') + '</ul><p>' + esc(c.evidence || '') + '</p><small>Úroveň nácviku ' + p.level + '/3 · ' + esc(dateLabel(p.day)) + '</small>' + sourceRefs(c) + '</div></details>';
   }
   function practiceForm(p) {
     const editable = stageEditable(p), disabled = editable ? '' : ' disabled';
@@ -452,7 +487,8 @@
     const p = activePractice();
     if (!p) return preparationPage();
     const c = skill(p.competencyId);
-    return '<article class="ms-focus-practice"><header class="ms-focus-heading"><span class="ey">' + esc(statusLabels[p.status]) + '</span><h1>' + esc(c.title) + '</h1></header><section id="martin-practice" tabindex="-1">' + practiceForm(p) + '</section>' + taskDetails(p) + '<details class="ms-task-details"><summary>Moje ostatné zápisy · ' + model.practices.length + '</summary>' + [...model.practices].reverse().map(item => button('open-practice',dateLabel(item.day) + ' · ' + skill(item.competencyId).title + ' · ' + statusLabels[item.status],item.id,'button')).join(' ') + '</details></article>';
+    const others = model.practices.filter(item => item.id !== p.id);
+    return '<article class="ms-vivid-practice">' + vividHero(c.title,statusLabels[p.status] + ' · ' + program.title,p.status === 'preparation' ? 'Najprv si overíme zadanie. Potom príde Váš vlastný cieľ.' : p.status === 'practice' ? 'Zachyťte svoj postreh z práce. Po dokončení spolu prejdeme reflexiu.' : 'Vaša skúsenosť patrí k tomu, čo už viete o svojej práci povedať.',competencyPhoto(c),program.title) + '<div class="ms-vivid-workspace"><section class="ms-vivid-working" id="martin-practice" tabindex="-1">' + practiceForm(p) + taskDetails(p) + (others.length ? '<details class="ms-task-details"><summary>Moje ostatné zápisy · ' + others.length + '</summary>' + [...others].reverse().map(item => button('open-practice',dateLabel(item.day) + ' · ' + skill(item.competencyId).title + ' · ' + statusLabels[item.status],item.id,'button')).join(' ') + '</details>' : '') + '</section>' + practiceCompanion() + '</div></article>';
   }
   function scenarioPage() {
     const scenario = (program.scenarios || []).find(s => s.id === scenarioId);
@@ -492,7 +528,7 @@
   function journalPage() {
     const days = journalEntries();
     const cards = [...days.entries()].sort(([a],[b]) => b.localeCompare(a)).map(([day,entries]) => '<details class="journal-day" data-date="' + day + '" data-reflected="' + entries.some(e => e.reflected) + '"><summary><span><strong>' + esc(dateLabel(day)) + '</strong><span>' + esc(entries.map(e => e.title).join(' · ')) + '</span></span></summary>' + entries.map(e => '<article><h3>' + esc(e.title) + '</h3>' + e.body + '</article>').join('') + button('day-reflection','Moja denná reflexia',day,'button') + '</details>').join('');
-    return '<section class="ms-journal-focus">' + title(program.title,'Môj denník','Tu sa môžete vrátiť ku svojej práci a reflexiám.') + '<div class="ms-focus-actions">' + button('day-reflection','Zachytiť dnešný posun',dateStamp(),'button primary') + '</div><details class="ms-task-details"' + (diaryFilter || diaryOnlyReflection ? ' open' : '') + '><summary>Vyhľadať zápis v denníku</summary><div class="diary-tools"><label>Nájsť v denníku<input type="search" id="martin-diary-find" placeholder="Dátum, zručnosť alebo slovo" value="' + esc(diaryFilter) + '"></label><label><input type="checkbox" id="martin-diary-reflected"' + (diaryOnlyReflection ? ' checked' : '') + '> Iba dni s reflexiou</label><span id="martin-diary-count" role="status"></span></div></details><section class="journal-days"><h2>Moje dni · ' + days.size + '</h2>' + (cards || '<p>Prvý zápis si môžete vytvoriť tlačidlom vyššie.</p>') + '<p id="martin-diary-empty" hidden>Tomuto vyhľadávaniu nezodpovedá žiadny deň.</p></section><details class="ms-task-details no-print"><summary>Tlač a záloha denníka</summary><div class="actions">' + button('print','Tlač / uložiť PDF','','button') + button('export','Stiahnuť zálohu','','button') + '</div></details></section>';
+    return '<section class="ms-journal-focus ms-vivid-journal">' + vividHero('Môj denník','Moja práca · ' + program.title,'Vaše postrehy, skúsenosti a reflexie. Všetko, k čomu sa oplatí vrátiť.',programPhoto(),program.title) + '<div class="ms-focus-actions">' + button('reflection-today','Zachytiť dnešný posun','','button primary') + '</div><details class="ms-task-details"' + (diaryFilter || diaryOnlyReflection ? ' open' : '') + '><summary>Vyhľadať zápis v denníku</summary><div class="diary-tools"><label>Nájsť v denníku<input type="search" id="martin-diary-find" placeholder="Dátum, zručnosť alebo slovo" value="' + esc(diaryFilter) + '"></label><label><input type="checkbox" id="martin-diary-reflected"' + (diaryOnlyReflection ? ' checked' : '') + '> Iba dni s reflexiou</label><span id="martin-diary-count" role="status"></span></div></details><section class="journal-days"><h2>Moje dni · ' + days.size + '</h2>' + (cards || '<p>Prvý zápis si môžete vytvoriť tlačidlom vyššie.</p>') + '<p id="martin-diary-empty" hidden>Tomuto vyhľadávaniu nezodpovedá žiadny deň.</p></section><details class="ms-task-details no-print"><summary>Tlač a záloha denníka</summary><div class="actions">' + button('print','Tlač / uložiť PDF','','button') + button('export','Stiahnuť zálohu','','button') + '</div></details></section>';
 
   }
   function portfolioPage() {
@@ -894,7 +930,7 @@
     'practice-stage':value => { if (['preparation','practice','reflection'].includes(value)) practiceStage(value); },
     'practice-submit':() => practiceStage('pending',true),
     'practice-reflection':value => { const p = model.practices.find(item => item.id === value); if (p && notRecording()) reflectionStudio.open(p.day,p.id); },
-    'submit-reflected-practice':value => { const p = model.practices.find(item => item.id === value); if (!p || !notRecording() || !guard(role === 'student' && ['reflection','returned'].includes(p.status))) return; selectedPracticeId = p.id; practiceStage('pending',true); if (p.status === 'pending') go('day'); },
+    'submit-reflected-practice':value => { const p = model.practices.find(item => item.id === value); if (!p || !notRecording() || !guard(role === 'student' && ['practice','reflection','returned'].includes(p.status))) return; selectedPracticeId = p.id; practiceStage('pending',true); if (p.status === 'pending') go('day'); },
     'portfolio-skill':value => { if (!skill(value)) return; portfolioFilter = value; go('portfolio'); },
     'portfolio-all':() => { portfolioFilter = ''; render(); },
     'role':roleDialog,
@@ -909,6 +945,7 @@
     'plan-edit':editPlan,
     'plan-delete':value => { if (!guard(role === 'student') || !validDate(value)) return; delete model.calendar[value]; persist(true); dialog.close(); render(); tell('Plánovaný termín je odstránený. Záznamy vykonanej praxe zostali zachované.'); },
     'day-reflection':editReflection,
+    'reflection-today':openAfterPracticeReflection,
     'scenario':value => { if (!(program.scenarios || []).some(s => s.id === value)) return; scenarioId = value; go('scenario'); },
     'scenario-choice':value => {
       if (!guard(role === 'student')) return; const s = (program.scenarios || []).find(item => item.id === scenarioId), choice = Number(value); if (!s || !Number.isInteger(choice) || !s.choices[choice]) return;
@@ -1052,11 +1089,12 @@
     getContext:() => ({program,model,storyId:reflectionStoryId,role}),
     externalBusy:() => !!(recording || recordingRequest || mediaBusy),
     save:immediate => { persist(immediate); return !storageProblem && !invalidRaw; },
+    companion:practiceCompanion,
     render:() => render(), tell, today:dateStamp,
     openStory:id => { reflectionStoryId = id; go('reflectionStudio'); }
   });
   if (window.MartinGuide?.create) guide = window.MartinGuide.create({
-    getContext:() => ({program,programs,role,hasActivePractice:!!resumePractice(),activeStage:resumePractice()?.status || '',recording:!!(recording || recordingRequest || mediaBusy || reflectionStudio?.busy())}),
+    getContext:() => ({program,programs,role,view,hasActivePractice:!!resumePractice(),activeStage:resumePractice()?.status || '',recording:!!(recording || recordingRequest || mediaBusy || reflectionStudio?.busy())}),
     navigate:runGuideAction
   });
   document.addEventListener('keydown',event => { if (event.key === 'Escape') { const menu = document.querySelector('.ms-app-menu[open]'); if (menu) { menu.open = false; menu.querySelector('summary')?.focus(); } } });

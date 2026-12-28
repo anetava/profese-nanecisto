@@ -136,7 +136,7 @@
       const context = '<details class="ms-reflection-fold" id="ms-reflection-context-fold"><summary>' + (s.practiceId ? 'Moja úloha a cieľ' : 'Deň a súvisiaca zručnosť') + '</summary>' + contextMarkup(s) + '</details>';
       if (!withProgress) return '<div class="ms-reflection-secondary">' + context + '</div>';
       const stepper = '<ol class="ms-reflection-steps" aria-label="Priebeh reflexie">' + q.steps.map((step,i) => '<li data-state="' + (s.status !== 'complete' && s.step === i ? 'current' : complete.steps[step.id] ? 'done' : 'next') + '"><button type="button" data-ms-action="rf-step" data-value="' + i + '"' + (busy() || locked(s) || s.status === 'complete' ? ' disabled' : s.step === i ? ' aria-current="step"' : '') + '><span aria-hidden="true">' + (complete.steps[step.id] ? '✓' : i+1) + '</span><small>' + esc(step.title) + '</small></button></li>').join('') + '</ol>';
-      return '<div class="ms-reflection-secondary">' + context + '<details class="ms-reflection-fold" id="ms-reflection-progress-fold"><summary>Moje odpovede a pokrok</summary>' + stepper + growthMarkup() + '<p class="meta">Hlasové odpovede zostávajú v zariadení. Stiahnutá záloha obsahuje aj nahrávky.</p></details></div>';
+      return '<div class="ms-reflection-secondary">' + context + '<details class="ms-reflection-fold" id="ms-reflection-progress-fold"><summary>Moje odpovede a pokrok</summary>' + stepper + '<p class="meta">Hlasové odpovede zostávajú v zariadení. Stiahnutá záloha obsahuje aj nahrávky.</p></details></div>';
     }
     function render() {
       const s = story();
@@ -145,7 +145,7 @@
       const saveNote = '<p class="ms-reflection-save-note">Vaše odpovede sa priebežne ukladajú v tomto prehliadači.</p>';
       if (complete) return '<section class="ms-reflection ms-reflection-complete">' + growthMarkup() + '<div class="ms-reflection-main">' + finishMarkup(s) + foldedSupport(s,q,false) + saveNote + '</div></section>';
       const review = locked(s) || s.step === 5;
-      return '<section class="ms-reflection ms-reflection-focused' + (review ? ' ms-reflection-review' : '') + '"><div class="ms-reflection-main">' + (review ? finishMarkup(s,!locked(s)) : questionMarkup(s,q.steps[s.step])) + foldedSupport(s,q) + saveNote + '</div></section>';
+      return '<section class="ms-reflection ms-reflection-vivid ms-reflection-focused' + (review ? ' ms-reflection-review' : '') + '">' + (options.companion ? options.companion() : growthMarkup()) + '<div class="ms-reflection-main">' + (review ? finishMarkup(s,!locked(s)) : questionMarkup(s,q.steps[s.step])) + foldedSupport(s,q) + saveNote + '</div></section>';
     }
     function portfolioMarkup() {
       const {program,model} = ctx(), entries = Object.values(model.guidedReflections || {}).filter(s => s.status === 'complete' && Model.completion(s.answers).complete).sort((a,b) => b.day.localeCompare(a.day) || b.completedAt.localeCompare(a.completedAt));
