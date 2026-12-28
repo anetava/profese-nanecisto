@@ -18,6 +18,8 @@ async function open(page,id,hash){
   await page.goto(u,{waitUntil:'domcontentloaded',timeout:30000});
   await page.waitForSelector('#workspace',{timeout:15000});
   await page.waitForTimeout(600);
+  // Retire previous decorative link pictures from the captured target UI.
+  await page.evaluate(() => document.querySelectorAll('.ms-mini-preview').forEach(el=>el.remove()));
 }
 async function capture(page,id,key,selector,{maxHeight=360,maxWidth=930}={}){
   const loc=page.locator(selector).first();
@@ -31,7 +33,7 @@ async function capture(page,id,key,selector,{maxHeight=360,maxWidth=930}={}){
   let y=Math.max(0,Math.floor(b.y));
   // The target may be wider than the viewport, but never capture outside it.
   const width=Math.min(Math.floor(b.width),maxWidth,viewport.width-x-2);
-  const height=Math.min(Math.floor(b.height),maxHeight,viewport.height-y-2);
+  const height=Math.min(Math.floor(b.height)+(key==='profile'?250:0),maxHeight,viewport.height-y-2);
   if(width<60||height<30)throw new Error('Invalid capture bounds '+JSON.stringify({id,key,b,width,height}));
   const dest=path.join(DEST,key+'-'+id+'.jpg');
   await page.screenshot({path:dest,type:'jpeg',quality:86,animations:'disabled',clip:{x,y,width,height},timeout:15000});
