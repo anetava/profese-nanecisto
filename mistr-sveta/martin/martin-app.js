@@ -585,8 +585,10 @@
     if (!pages[view]) view = 'path';
     if (view === 'day' && !activePractice()) view = 'preparation';
     const body = pages[view]();
+    window.MartinAvatar?.clear(root);
     root.innerHTML = nav() + '<main class="shell main" id="workspace" tabindex="-1">' + storageNotice() + ((role !== 'student' && !['teacher','leader'].includes(view)) ? '<p class="callout">Prezeráte si údaje ako ' + (role === 'teacher' ? 'pedagóg' : 'vedenie') + ' v lokálnej ukážke. ' + button('role-student','Prepnúť na žiaka','','text-link') + '</p>' : '') + (role === 'student' ? studentLayout(body) : body) + '</main>' + footer();
     applyDiaryFilter(); applyDictionaryFilter();
+    window.MartinAvatar?.hydrate(root);
     guide?.sync();
     reflectionStudio?.hydrate(root)?.catch?.(() => tell('Niektorú nahrávku sa nepodarilo načítať. Textové odpovede zostávajú dostupné.'));
     if (scroll) { window.scrollTo({top:0,behavior:'auto'}); document.querySelector('#workspace')?.focus({preventScroll:true}); }
@@ -676,11 +678,13 @@
   }
   function openModal(kind, heading, body) {
     if (!notRecording()) return;
+    window.MartinAvatar?.clear(dialog);
     flush(); modalKind = kind;
     if (kind === 'avatar-goal') dialog.setAttribute('class','ms-avatar-goal-dialog');
     else dialog.removeAttribute('class');
     dialog.innerHTML = '<div class="modal-head"><h2 id="martin-dialog-title">' + esc(heading) + '</h2>' + button('modal-close','×','','close','aria-label="Zavrieť okno"') + '</div>' + body;
     dialog.setAttribute('aria-labelledby','martin-dialog-title');
+    window.MartinAvatar?.hydrate(dialog);
     if (!dialog.open) dialog.showModal();
   }
   function editProfile() {
@@ -1058,7 +1062,7 @@
     if (form.id === 'martin-reflection-form' && role === 'student' && validDate(editingDate)) { model.dailyReflections[editingDate] = String(fields.get('reflection') || '').slice(0,6000); persist(true); dialog.close(); render(); tell('Denná reflexia je uložená.'); }
   });
   dialog.addEventListener('cancel',event => { if (!notRecording()) event.preventDefault(); });
-  dialog.addEventListener('close',() => { flush(); dialog.removeAttribute('class'); modalKind = ''; importCandidate = null; importAudioAssets = []; if (view === 'journal') render(); });
+  dialog.addEventListener('close',() => { window.MartinAvatar?.clear(dialog); flush(); dialog.removeAttribute('class'); modalKind = ''; importCandidate = null; importAudioAssets = []; if (view === 'journal') render(); });
   let draggedDay = '';
   document.addEventListener('dragstart',event => { draggedDay = role === 'student' ? event.target.closest('[data-ms-drag-day]')?.dataset.msDragDay || '' : ''; if (draggedDay) event.dataTransfer.setData('text/plain',draggedDay); });
   document.addEventListener('dragend',() => { draggedDay = ''; });
