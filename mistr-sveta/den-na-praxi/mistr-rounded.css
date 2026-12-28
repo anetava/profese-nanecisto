@@ -1,13 +1,17 @@
 /*
- * MISTR SVĚTA — isolated, reversible friendly visual treatment.
- * Load after the existing stylesheets. Activate only with
- * <html data-mistr-look="friendly">. Content and application logic are unchanged.
+ * MISTR SVĚTA — friendly visual treatment and shared compact overview layouts.
+ * Load after the existing stylesheets. Friendly-only appearance uses
+ * <html data-mistr-look="friendly">; compact grids support both appearances.
+ * Content and application logic are unchanged.
  */
 
 html[data-mistr-look="friendly"] {
   --ms-radius-large: 28px;
   --ms-radius-card: 22px;
   --ms-radius-control: 14px;
+  --ms-overview-card-radius: 18px;
+  --ms-overview-action-radius: 50%;
+  --ms-overview-focus-radius: 14px;
   --ms-shadow: 0 5px 20px rgb(34 45 43 / 5%);
   --ms-shadow-raised: 0 12px 30px rgb(34 45 43 / 8%);
 }
@@ -417,9 +421,9 @@ html[data-mistr-look="friendly"] {
   }
 }
 
-/* Compact overview cards. Expanded learning content keeps its reading width. */
+/* Compact overview cards in both appearances. Expanded content keeps its reading width. */
 @media screen {
-  html[data-mistr-look="friendly"] .chapter-grid {
+  html[data-mistr-look] .chapter-grid {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
     align-items: start;
@@ -427,21 +431,21 @@ html[data-mistr-look="friendly"] {
     margin-block: 14px;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > .menu-featured,
-  html[data-mistr-look="friendly"] .chapter-grid > .chapter-tile[open] {
+  html[data-mistr-look] .chapter-grid > .menu-featured,
+  html[data-mistr-look] .chapter-grid > .chapter-tile[open] {
     grid-column: 1 / -1;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > :is(.menu-featured, .chapter-tile) {
+  html[data-mistr-look] .chapter-grid > :is(.menu-featured, .chapter-tile) {
     min-width: 0;
     margin: 0;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > .chapter-tile {
+  html[data-mistr-look] .chapter-grid > .chapter-tile {
     padding: 0;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > .chapter-tile > summary {
+  html[data-mistr-look] .chapter-grid > .chapter-tile > summary {
     display: grid;
     grid-template-columns: minmax(0, 1fr) 32px;
     grid-template-rows: minmax(44px, 1fr) auto;
@@ -455,11 +459,11 @@ html[data-mistr-look="friendly"] {
     list-style: none;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > .chapter-tile > summary::-webkit-details-marker {
+  html[data-mistr-look] .chapter-grid > .chapter-tile > summary::-webkit-details-marker {
     display: none;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > .chapter-tile > summary img {
+  html[data-mistr-look] .chapter-grid > .chapter-tile > summary img {
     grid-column: 1;
     grid-row: 1;
     width: clamp(54px, 7vw, 80px);
@@ -468,25 +472,25 @@ html[data-mistr-look="friendly"] {
     object-fit: cover;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > .chapter-tile > summary > span {
+  html[data-mistr-look] .chapter-grid > .chapter-tile > summary > span {
     grid-column: 1 / -1;
     align-self: end;
     min-width: 0;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > .chapter-tile > summary strong {
+  html[data-mistr-look] .chapter-grid > .chapter-tile > summary strong {
     font-size: clamp(1.02rem, 1.4vw, 1.2rem);
     line-height: 1.16;
     overflow-wrap: break-word;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > .chapter-tile > summary small {
+  html[data-mistr-look] .chapter-grid > .chapter-tile > summary small {
     margin-top: 6px;
     font-size: .82rem;
     line-height: 1.25;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > .chapter-tile > summary::after {
+  html[data-mistr-look] .chapter-grid > .chapter-tile > summary::after {
     grid-column: 2;
     grid-row: 1;
     display: grid;
@@ -496,13 +500,13 @@ html[data-mistr-look="friendly"] {
     height: 32px;
     margin: 0;
     padding: 0;
-    border-radius: 50%;
+    border-radius: var(--ms-overview-action-radius, 0);
     background: #e2f6f1;
     color: #104c44;
     font-size: 1.35rem;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > .chapter-tile[open] > summary {
+  html[data-mistr-look] .chapter-grid > .chapter-tile[open] > summary {
     grid-template-columns: 64px minmax(0, 1fr) 32px;
     grid-template-rows: auto;
     align-items: center;
@@ -511,38 +515,38 @@ html[data-mistr-look="friendly"] {
     background: #f0fbf7;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > .chapter-tile[open] > summary img {
+  html[data-mistr-look] .chapter-grid > .chapter-tile[open] > summary img {
     width: 64px;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > .chapter-tile[open] > summary > span {
+  html[data-mistr-look] .chapter-grid > .chapter-tile[open] > summary > span {
     grid-column: 2;
     align-self: center;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > .chapter-tile[open] > summary::after {
+  html[data-mistr-look] .chapter-grid > .chapter-tile[open] > summary::after {
     grid-column: 3;
     align-self: center;
   }
 
-  html[data-mistr-look="friendly"] :is(#areas, .module-grid) {
+  html[data-mistr-look] :is(#areas, .module-grid) {
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(100%, 160px), 1fr));
     align-items: start;
     gap: 12px;
   }
 
-  html[data-mistr-look="friendly"] #areas {
+  html[data-mistr-look] #areas {
     padding: 0;
     background: transparent;
     box-shadow: none;
   }
 
-  html[data-mistr-look="friendly"] .module-grid {
+  html[data-mistr-look] .module-grid {
     margin-block: 18px;
   }
 
-  html[data-mistr-look="friendly"] :is(#areas, .module-grid) > details {
+  html[data-mistr-look] :is(#areas, .module-grid) > details {
     min-width: 0;
     padding: 0;
     margin: 0;
@@ -550,14 +554,14 @@ html[data-mistr-look="friendly"] {
     color: #142f31;
     border: 1px solid #d5e0dc;
     border-top: 4px solid #19c7b8;
-    border-radius: 18px;
+    border-radius: var(--ms-overview-card-radius, 0);
   }
 
-  html[data-mistr-look="friendly"] :is(#areas, .module-grid) > details:nth-child(even) {
+  html[data-mistr-look] :is(#areas, .module-grid) > details:nth-child(even) {
     border-top-color: #f62a86;
   }
 
-  html[data-mistr-look="friendly"] :is(#areas, .module-grid) > details > summary {
+  html[data-mistr-look] :is(#areas, .module-grid) > details > summary {
     display: flex;
     flex-direction: column;
     justify-content: space-between;
@@ -573,11 +577,11 @@ html[data-mistr-look="friendly"] {
     overflow-wrap: break-word;
   }
 
-  html[data-mistr-look="friendly"] :is(#areas, .module-grid) > details > summary::-webkit-details-marker {
+  html[data-mistr-look] :is(#areas, .module-grid) > details > summary::-webkit-details-marker {
     display: none;
   }
 
-  html[data-mistr-look="friendly"] :is(#areas, .module-grid) > details > summary::after {
+  html[data-mistr-look] :is(#areas, .module-grid) > details > summary::after {
     content: '+';
     display: grid;
     place-items: center;
@@ -585,71 +589,71 @@ html[data-mistr-look="friendly"] {
     flex-shrink: 0;
     width: 30px;
     height: 30px;
-    border-radius: 50%;
+    border-radius: var(--ms-overview-action-radius, 0);
     background: #e2f6f1;
     color: #104c44;
     font-size: 1.3rem;
   }
 
-  html[data-mistr-look="friendly"] :is(#areas, .module-grid) > details[open] {
+  html[data-mistr-look] :is(#areas, .module-grid) > details[open] {
     grid-column: 1 / -1;
     padding-bottom: 14px;
   }
 
-  html[data-mistr-look="friendly"] :is(#areas, .module-grid) > details[open] > summary {
+  html[data-mistr-look] :is(#areas, .module-grid) > details[open] > summary {
     flex-direction: row;
     align-items: center;
     aspect-ratio: auto;
   }
 
-  html[data-mistr-look="friendly"] :is(#areas, .module-grid) > details[open] > summary::after {
+  html[data-mistr-look] :is(#areas, .module-grid) > details[open] > summary::after {
     content: '−';
     align-self: center;
   }
 
-  html[data-mistr-look="friendly"] :is(#areas, .module-grid) > details[open] > :not(summary) {
+  html[data-mistr-look] :is(#areas, .module-grid) > details[open] > :not(summary) {
     margin-inline: 14px;
   }
 
-  html[data-mistr-look="friendly"] .module-grid .text-link {
+  html[data-mistr-look] .module-grid .text-link {
     color: #922247;
   }
 
-  html[data-mistr-look="friendly"] :is(#areas, .module-grid) > details > summary:focus-visible {
+  html[data-mistr-look] :is(#areas, .module-grid) > details > summary:focus-visible {
     outline: 3px solid #922247;
     outline-offset: -5px;
-    border-radius: 14px;
+    border-radius: var(--ms-overview-focus-radius, 0);
   }
 }
 
 @media screen and (max-width: 600px) {
-  html[data-mistr-look="friendly"] :is(.chapter-grid, #areas, .module-grid) {
+  html[data-mistr-look] :is(.chapter-grid, #areas, .module-grid) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > .chapter-tile > summary {
+  html[data-mistr-look] .chapter-grid > .chapter-tile > summary {
     gap: 9px;
     padding: 11px;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > .chapter-tile > summary img {
+  html[data-mistr-look] .chapter-grid > .chapter-tile > summary img {
     width: 48px;
   }
 
-  html[data-mistr-look="friendly"] .chapter-grid > .chapter-tile[open] > summary {
+  html[data-mistr-look] .chapter-grid > .chapter-tile[open] > summary {
     grid-template-columns: 48px minmax(0, 1fr) 32px;
     min-height: 84px;
   }
 
-  html[data-mistr-look="friendly"] :is(#areas, .module-grid) > details > summary {
+  html[data-mistr-look] :is(#areas, .module-grid) > details > summary {
     padding: 12px;
     font-size: .96rem;
   }
 }
 
 @media screen and (max-width: 340px) {
-  html[data-mistr-look="friendly"] :is(.chapter-grid, #areas, .module-grid) {
+  html[data-mistr-look] :is(.chapter-grid, #areas, .module-grid) {
     grid-template-columns: minmax(0, 1fr);
   }
 }
