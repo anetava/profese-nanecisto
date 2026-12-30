@@ -58,7 +58,7 @@
   const levelNames = ['S ukážkou a podporou', 'Samostatne', 'Vysvetliť a zlepšiť'];
   const statusLabels = {preparation:'Príprava', practice:'Na praxi', reflection:'Reflexia', pending:'Čaká na posúdenie', returned:'Na doplnenie', approved:'Lokálne potvrdené'};
   const stages = ['preparation', 'practice', 'reflection', 'pending', 'approved'];
-  const viewHashes = {path:'moja-cesta', day:'zmena', preparation:'priprava', journey:'krok-praxe', planner:'planovac', journal:'dennik', reflectionStudio:'reflexia', portfolio:'portfolio', career:'karierna-mapa', dictionary:'slovnik', profile:'profil-odboru', teacher:'pedagog', leader:'vedenie'};
+  const viewHashes = {path:'moja-cesta', day:'zmena', preparation:'priprava', journey:'krok-praxe', planner:'planovac', journal:'dennik', reflectionStudio:'reflexia', portfolio:'portfolio', career:'karierna-mapa', dictionary:'slovnik', english:'anglictina', profile:'profil-odboru', teacher:'pedagog', leader:'vedenie'};
   const button = (action, label, value = '', cls = 'button', attrs = '') => '<button type="button" class="' + esc(cls) + '" data-ms-action="' + esc(action) + '" data-value="' + esc(value) + '" ' + attrs + '>' + esc(label) + '</button>';
   const linkButton = (page, label, cls = 'button') => button('go', label, page, cls);
   const title = (kicker, heading, body = '') => '<header class="page-title"><span class="ey">' + esc(kicker) + '</span><h1>' + esc(heading) + '</h1>' + (body ? '<p>' + esc(body) + '</p>' : '') + '</header>';
@@ -220,7 +220,7 @@
   const currentName = () => model.student.name || 'Môj profil';
 
   function nav() {
-    const entries = [['path','Moja cesta'],['day','Moja prax'],['planner','Plánovač'],['journal','Denník'],['portfolio','Portfólio'],['career','Kariérna mapa'],['dictionary','Slovník']];
+    const entries = [['path','Moja cesta'],['day','Moja prax'],['planner','Plánovač'],['journal','Denník'],['portfolio','Portfólio'],['career','Kariérna mapa'],['dictionary','Slovník'],['english','Angličtina v praxi']];
     return '<header class="bar studio-header ms-focus-bar"><div class="shell bar-inner"><button type="button" class="wordmark" data-ms-action="go" data-value="path"><span>MAJSTER SVETA<span aria-hidden="true">.</span></span><small>' + esc(program.title) + ' · Martin</small></button><nav class="ms-vivid-nav" aria-label="Rýchla navigácia">' + [['path','Moja cesta'],['day','Prax'],['journal','Denník'],['portfolio','Portfólio'],['dictionary','Slovník']].map(([id,label]) => button('go',label,id,'nav-link',view === id ? 'aria-current="page"' : '')).join('') + '</nav><details class="ms-app-menu"><summary>Menu</summary><div class="ms-app-menu-panel"><nav id="primary-menu" aria-label="Hlavná navigácia">' + entries.map(([id,label]) => button('go',label,id,'nav-link',view === id ? 'aria-current="page"' : '')).join('') + '</nav><div class="bar-tools">' + button('profile-edit','Môj profil a záloha','','profile-btn','aria-haspopup="dialog"') + button('role',role === 'student' ? 'Pohľad: žiak' : role === 'teacher' ? 'Pohľad: pedagóg · ukážka' : 'Pohľad: vedenie · ukážka','','text-link','aria-haspopup="dialog"') + '</div><div class="martin-context"><label for="martin-program">Môj odbor<select id="martin-program" aria-label="Odbor">' + programs.map(p => '<option value="' + esc(p.id) + '"' + (p.id === program.id ? ' selected' : '') + '>' + esc(p.code + ' · ' + p.title) + '</option>').join('') + '</select></label><small>' + esc(DATA.school.shortName || DATA.school.name) + ' · Martin</small></div></div></details></div></header>';
   }
   function footer() {
@@ -406,7 +406,7 @@
     const third = vividCard('Váš príbeh a pokrok','Takto rastiem.','Moje skúsenosti a reflexie na jednom mieste.',growthPreview(),linkButton('portfolio','Moje portfólio','button'),'is-growth');
     const home = '<section class="ms-vivid-home">' + (guide?.homeMarkup() || '<h1>Čo dnes spolu zvládneme?</h1>' + button('guide-open','Napísať alebo povedať pokyn','','button primary')) + '<div class="ms-vivid-showcase">' + first + second + third + '</div></section>';
     const library = '<div class="menu-page">' + skillShelf() + skillMap() + '<div class="menu-controls" id="martin-skills"><h2>Môj lístok zručností</h2><div class="menu-filters" role="group" aria-label="Zobraziť zručnosti">' + [['all','Všetko'],['professional','Odborné'],['key','Kľúčové'],['confirmed','Potvrdené']].map(([value,label]) => button('filter-skills',label,value,'choice','aria-pressed="' + (menuFilter === value) + '"')).join('') + '</div></div><div class="chapter-grid">' + (groups || '<p>Zatiaľ tu nie je zručnosť s lokálnym potvrdením.</p>') + '</div><details class="menu-detail-fold menu-program"><summary>Profil absolventa a oblasti prípravy</summary><p>' + esc(program.profile.intro || '') + '</p>' + moduleOverview() + linkButton('profile','Otvoriť celé pôvodné znenie a zdroje →','text-link') + '</details></div>';
-    return home + pocketTools() + '<details class="ms-skill-library"' + (skillsLibraryOpen || openSkillId || menuFilter !== 'all' ? ' open' : '') + '><summary>Všetky moje zručnosti a profil odboru</summary>' + library + '</details>';
+    return home + '<section class="me-entry"><div><span class="ey">Odborné situácie · EN</span><h2>Angličtina v praxi.</h2><p>Rozhovor s hosťom, tímová spolupráca a dve samostatné spätné väzby.</p></div>' + linkButton('english','Otvoriť odbornú angličtinu','button primary') + '</section>' + pocketTools() + '<details class="ms-skill-library"' + (skillsLibraryOpen || openSkillId || menuFilter !== 'all' ? ' open' : '') + '><summary>Všetky moje zručnosti a profil odboru</summary>' + library + '</details>';
 
   }
 
@@ -695,7 +695,7 @@
     stopTaskReading();
     document.documentElement.lang = 'sk';
     document.title = 'Majster sveta · ' + program.title + ' · Martin';
-    const pages = {path:pathPage,day:dayPage,preparation:preparationPage,journey:journeyPage,planner:plannerPage,journal:journalPage,reflectionStudio:() => reflectionStudio.render(),portfolio:portfolioPage,career:careerPage,dictionary:dictionaryPage,profile:profilePage,scenario:scenarioPage,teacher:teacherPage,leader:leaderPage};
+    const pages = {path:pathPage,day:dayPage,preparation:preparationPage,journey:journeyPage,planner:plannerPage,journal:journalPage,reflectionStudio:() => reflectionStudio.render(),portfolio:portfolioPage,career:careerPage,dictionary:dictionaryPage,english:() => window.MartinEnglish ? window.MartinEnglish.render(program) : '<p>Modul angličtiny sa nenačítal. Obnovte stránku.</p>',profile:profilePage,scenario:scenarioPage,teacher:teacherPage,leader:leaderPage};
     if (!pages[view]) view = 'path';
     if (view === 'day' && !activePractice()) view = 'preparation';
     const body = pages[view]();
