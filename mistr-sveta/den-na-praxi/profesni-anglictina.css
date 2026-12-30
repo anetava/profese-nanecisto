@@ -1,0 +1,41 @@
+
+/* Mistr světa professional English: intentionally uses native typography, grid and brand palette. */
+.esp-notice{margin:0 0 18px;padding:13px 15px;border-left:4px solid var(--mint);background:var(--mint-wash);font-size:14px;color:var(--ink)}
+.esp-steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;list-style:none;padding:0;margin:0 0 22px}
+.esp-steps li{display:flex;align-items:flex-start;gap:8px;min-width:0;border-bottom:3px solid var(--rule);padding:10px 8px;background:var(--light);font-size:14px}
+.esp-steps li.esp-active{background:var(--mint-wash);border-color:var(--teal)}
+.esp-steps small{font-weight:750;color:var(--teal);font-variant-numeric:tabular-nums}
+.esp-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,265px),1fr));gap:14px;margin:12px 0 24px}
+.esp-card,.esp-panel,.esp-history{min-width:0;background:var(--paper);border:1px solid var(--rule);padding:clamp(16px,2.2vw,26px)}
+.esp-card{display:flex;flex-direction:column;align-items:flex-start;gap:12px;border-top:4px solid var(--pink);background:linear-gradient(180deg,var(--pink-wash),#fff 45%)}
+.esp-card h2{font-size:clamp(22px,2vw,29px)}
+.esp-card p{flex:1}
+.esp-card .button{margin-top:5px}
+.esp-panel{border-top:4px solid var(--teal)}
+.esp-panel>h2,.esp-history>h2{margin-bottom:10px}
+.esp-context{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.esp-dialogue{margin:20px 0;padding:19px;background:var(--mint-wash);border-left:4px solid var(--teal);overflow-wrap:anywhere}
+.esp-dialogue p[lang="en"]{font-size:clamp(19px,2.2vw,27px);font-weight:620;line-height:1.35;margin:10px 0}
+.esp-dialogue details{padding:8px;margin:6px 0 0;background:#fff}
+.esp-handoff{margin:15px 0 0;padding:10px 12px;background:var(--light)}
+.esp-choice{display:flex;align-items:flex-start;gap:10px;margin:8px 0!important;padding:12px 14px;border:1px solid var(--rule);background:#fff;font-weight:420}
+.esp-choice:has(input:checked){background:var(--mint-wash);border-color:var(--teal)}
+.esp-choice input{appearance:auto;width:17px!important;height:17px!important;flex:0 0 auto;margin:3px 0 0!important;accent-color:var(--teal)}
+.esp-panel fieldset,.esp-teacher-review fieldset{margin:0 0 16px;padding:10px;border:1px solid var(--rule);min-width:0}
+.esp-muted{font-size:13px;color:var(--muted);margin:8px 0}
+.esp-feedback{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:16px 0}
+.esp-feedback>article{min-width:0;padding:14px;background:var(--light);border:1px solid var(--rule);overflow-wrap:anywhere}
+.esp-feedback>article:first-child{border-top:4px solid var(--mint)}
+.esp-feedback>article:last-child{border-top:4px solid var(--pink)}
+.esp-feedback h3{margin:8px 0 12px}
+.esp-review-turn{display:grid;gap:5px;padding:12px 0;border-top:1px solid var(--rule)}
+.esp-review-turn p{margin:0!important}
+.esp-critical{border-left:4px solid #97232a;background:#ffe8e5;padding:12px;font-weight:650;color:#68181c}
+.esp-history{margin-top:22px}
+.esp-history>details{margin:10px 0}
+.esp-evidence{min-width:0;overflow-wrap:anywhere;padding:10px 0}
+.esp-teacher-review{margin:15px 0;border-top:1px solid var(--rule);padding:12px 0}
+[data-esp-error]{color:#8f202a;font-weight:650;margin-top:8px}
+html[data-mistr-look="friendly"] :is(.esp-card,.esp-panel,.esp-history,.esp-dialogue,.esp-feedback>article,.esp-choice,.esp-notice){border-radius:16px}
+@media(max-width:680px){.esp-steps{grid-template-columns:repeat(2,minmax(0,1fr))}.esp-feedback{grid-template-columns:minmax(0,1fr)}.esp-panel,.esp-card,.esp-history{padding:14px}.esp-steps li{font-size:12px}}
+@media print{.esp-steps,.esp-notice,.esp-history .actions{display:none}.esp-feedback{grid-template-columns:1fr}}
